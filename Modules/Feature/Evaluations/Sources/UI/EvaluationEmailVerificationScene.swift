@@ -42,9 +42,7 @@ struct EvaluationEmailVerificationGate<Content: View, Placeholder: View>: View {
                     .transition(.opacity)
             case .failed:
                 EvaluationEmailVerificationCheckFailedView(onClose: onClose) {
-                    Task {
-                        await viewModel.checkStatus()
-                    }
+                    await viewModel.checkStatus()
                 }
                 .transition(.opacity)
             case .verified:
@@ -79,7 +77,7 @@ struct EvaluationGateProgressView: View {
 /// Shown when the status could not be checked, so the user is neither let in nor asked to verify on a guess.
 private struct EvaluationEmailVerificationCheckFailedView: View {
     let onClose: (() -> Void)?
-    let retry: () -> Void
+    let retry: () async -> Void
 
     var body: some View {
         NavigationStack {

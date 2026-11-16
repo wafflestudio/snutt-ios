@@ -24,15 +24,15 @@ struct EvaluationSeeAllScene: View {
             LazyVStack(alignment: .leading, spacing: 0) {
                 switch viewModel.feedState {
                 case .loading:
-                    rows(EvaluationPreviewFixtures.feed)
-                        .redacted(reason: .placeholder)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
+                    rows(EvaluationSampleContent.feed)
+                        .skeleton()
                 case .loaded(let content):
                     rows(content.items)
                 case .failed:
-                    EvaluationLoadFailedView(retry: retryLoad)
-                        .containerRelativeFrame(.vertical)
+                    EvaluationLoadFailedView {
+                        try await viewModel.load()
+                    }
+                    .containerRelativeFrame(.vertical)
                 }
             }
         }
@@ -63,17 +63,7 @@ struct EvaluationSeeAllScene: View {
         .background(Color(uiColor: .systemBackground))
         .navigationTitle(EvaluationsStrings.seeAllTitle)
         .navigationBarTitleDisplayMode(.inline)
-        // Runs on every appearance until the feed arrives, so a load cut short by switching tabs resumes.
-        .task {
-            guard viewModel.feedState.value == nil else { return }
-            await errorAlertHandler.withAlert {
-                try await viewModel.load()
-            }
-        }
-    }
-
-    private func retryLoad() {
-        errorAlertHandler.withAlert {
+        .loadTask(until: viewModel.feedState.value != nil) {
             try await viewModel.load()
         }
     }
@@ -133,8 +123,8 @@ private struct EvaluationSortChipBar: View {
 #Preview {
     NavigationStack {
         EvaluationSeeAllScene(
-            initialSort: EvaluationPreviewFixtures.sorts[0],
-            availableSorts: EvaluationPreviewFixtures.sorts
+            initialSort: EvaluationSampleContent.sorts[0],
+            availableSorts: EvaluationSampleContent.sorts
         )
     }
 }

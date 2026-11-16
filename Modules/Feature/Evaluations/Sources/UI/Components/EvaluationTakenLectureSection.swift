@@ -218,7 +218,7 @@ private struct TakenLectureEmptyPrompt: View {
     NavigationStack {
         ScrollView {
             EvaluationTakenLectureSection(
-                group: EvaluationPreviewFixtures.takenLectureGroups[0],
+                group: EvaluationSampleContent.takenLectureGroups[0],
                 onWriteEvaluation: { _ in },
                 onToggleLike: { _ in },
                 onSelectMenuAction: { _ in }

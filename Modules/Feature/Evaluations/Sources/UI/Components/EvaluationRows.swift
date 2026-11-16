@@ -164,14 +164,14 @@ private struct ExpandableEvaluationText: View {
 
 #Preview("Feed Row") {
     NavigationStack {
-        FeedEvaluationRow(item: EvaluationPreviewFixtures.feed[0], onToggleLike: {})
+        FeedEvaluationRow(item: EvaluationSampleContent.feed[0], onToggleLike: {})
             .padding(.horizontal, 20)
     }
 }
 
 #Preview("Evaluation Row") {
     EvaluationRow(
-        evaluation: EvaluationPreviewFixtures.feed[1].evaluation,
+        evaluation: EvaluationSampleContent.feed[1].evaluation,
         onToggleLike: {},
         onSelectMenuAction: { _ in }
     )

@@ -155,7 +155,7 @@ struct EvaluationScoreStrip: View {
             .font(.footnote)
         EvaluationAverageRatingLabel(averageRating: nil, evaluationCount: 0)
             .font(.footnote)
-        EvaluationScoreStrip(scores: EvaluationPreviewFixtures.scores)
+        EvaluationScoreStrip(scores: EvaluationSampleContent.scores)
     }
     .padding()
 }

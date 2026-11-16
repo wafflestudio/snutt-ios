@@ -31,19 +31,19 @@ struct EvaluationLectureDetailScene: View {
                 case .loading:
                     detailContent(
                         .init(
-                            summary: EvaluationPreviewFixtures.summary,
-                            evaluations: PagedContent(items: EvaluationPreviewFixtures.feed.map(\.evaluation)),
+                            summary: EvaluationSampleContent.summary,
+                            evaluations: PagedContent(items: EvaluationSampleContent.feed.map(\.evaluation)),
                             sort: EvaluationLectureDetailViewModel.availableSorts[0]
                         )
                     )
-                    .redacted(reason: .placeholder)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
+                    .skeleton()
                 case .loaded(let content):
                     detailContent(content)
                 case .failed:
-                    EvaluationLoadFailedView(retry: retryLoad)
-                        .containerRelativeFrame(.vertical)
+                    EvaluationLoadFailedView {
+                        try await viewModel.load()
+                    }
+                    .containerRelativeFrame(.vertical)
                 }
             }
             .withResponsiveTouch()
@@ -93,17 +93,7 @@ struct EvaluationLectureDetailScene: View {
                 }
             }
         )
-        // Runs on every appearance until the content arrives, so a load cut short by leaving the screen resumes.
-        .task {
-            guard viewModel.contentState.value == nil else { return }
-            await errorAlertHandler.withAlert {
-                try await viewModel.load()
-            }
-        }
-    }
-
-    private func retryLoad() {
-        errorAlertHandler.withAlert {
+        .loadTask(until: viewModel.contentState.value != nil) {
             try await viewModel.load()
         }
     }

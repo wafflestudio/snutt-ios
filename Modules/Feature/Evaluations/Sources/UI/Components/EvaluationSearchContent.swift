@@ -36,10 +36,8 @@ struct EvaluationSearchContent: View {
             case .idle:
                 EmptyView()
             case .loading:
-                resultRows(EvaluationPreviewFixtures.searchResults)
-                    .redacted(reason: .placeholder)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
+                resultRows(EvaluationSampleContent.searchResults)
+                    .skeleton()
             case .loaded(let searchResults):
                 resultRows(searchResults.results)
             }
@@ -184,67 +182,6 @@ struct EvaluationFilterChipBar: View {
     }
 }
 
-extension View {
-    /// Places bar content above a scrolling view: as a bar with the system scroll edge effect on iOS 26,
-    /// and as an opaque inset before that.
-    @ViewBuilder
-    func topBar(@ViewBuilder _ content: () -> some View) -> some View {
-        if #available(iOS 26, *) {
-            safeAreaBar(edge: .top, content: content)
-        } else {
-            safeAreaInset(edge: .top, spacing: 0) {
-                content()
-                    .background(Color(uiColor: .systemBackground))
-            }
-        }
-    }
-
-    /// A capsule chip: Liquid Glass (optionally tinted) on iOS 26, a flat fill with a hairline before that.
-    @ViewBuilder
-    func filterChipStyle(tint: Color? = nil, fallbackFill: Color) -> some View {
-        let chip = fixedSize()
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-        if #available(iOS 26, *) {
-            chip
-                .glassEffect(
-                    tint.map { Glass.regular.tint($0.opacity(0.18)) }?.interactive() ?? .regular.interactive(),
-                    in: .capsule
-                )
-        } else {
-            chip
-                .background(fallbackFill, in: .capsule)
-                .overlay {
-                    if let tint {
-                        Capsule()
-                            .strokeBorder(tint.opacity(0.5))
-                    }
-                }
-        }
-    }
-
-    /// Interactive glass already reacts to touches, so chips only scale themselves before iOS 26.
-    @ViewBuilder
-    func filterChipButtonStyle() -> some View {
-        if #available(iOS 26, *) {
-            buttonStyle(.plain)
-        } else {
-            buttonStyle(.animatable(scale: 0.94))
-        }
-    }
-
-    @ViewBuilder
-    func glassEffectContainerIfAvailable(spacing: CGFloat) -> some View {
-        if #available(iOS 26, *) {
-            GlassEffectContainer(spacing: spacing) {
-                self
-            }
-        } else {
-            self
-        }
-    }
-}
-
 #Preview("Idle") {
     EvaluationSearchContent(
         filterTags: [],
@@ -258,7 +195,7 @@ extension View {
 
 #Preview("Loading") {
     EvaluationSearchContent(
-        filterTags: Array(EvaluationPreviewFixtures.tagGroups[0].tags.prefix(2)),
+        filterTags: Array(EvaluationSampleContent.tagGroups[0].tags.prefix(2)),
         resultState: .loading,
         onOpenFilters: {},
         onRemoveFilterTag: { _ in },
@@ -269,11 +206,11 @@ extension View {
 
 #Preview("Results") {
     EvaluationSearchContent(
-        filterTags: Array(EvaluationPreviewFixtures.tagGroups[2].tags.prefix(2)),
+        filterTags: Array(EvaluationSampleContent.tagGroups[2].tags.prefix(2)),
         resultState: .loaded(
             .init(
                 query: LectureSearchQuery(text: "인공지능", tags: []),
-                results: EvaluationPreviewFixtures.searchResults,
+                results: EvaluationSampleContent.searchResults,
                 nextPage: nil
             )
         ),

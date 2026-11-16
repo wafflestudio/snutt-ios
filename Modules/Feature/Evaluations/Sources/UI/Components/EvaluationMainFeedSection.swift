@@ -96,9 +96,9 @@ struct EvaluationSortToggle: View {
     NavigationStack {
         ScrollView {
             EvaluationMainFeedSection(
-                selectedSort: EvaluationPreviewFixtures.sorts[0],
-                availableSorts: EvaluationPreviewFixtures.sorts,
-                items: EvaluationPreviewFixtures.feed,
+                selectedSort: EvaluationSampleContent.sorts[0],
+                availableSorts: EvaluationSampleContent.sorts,
+                items: EvaluationSampleContent.feed,
                 onSelectSort: { _ in },
                 onToggleLike: { _ in },
                 onOpenSeeAll: {}

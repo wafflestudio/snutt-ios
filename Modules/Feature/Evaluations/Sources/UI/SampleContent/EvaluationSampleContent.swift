@@ -1,5 +1,5 @@
 //
-//  EvaluationPreviewFixtures.swift
+//  EvaluationSampleContent.swift
 //  SNUTT
 //
 //  Copyright © 2026 wafflestudio.com. All rights reserved.
@@ -8,7 +8,7 @@
 import TimetableInterface
 
 /// Sample data for previews and for the redacted skeletons shown while content loads.
-enum EvaluationPreviewFixtures {
+enum EvaluationSampleContent {
     static let sorts = [
         EvaluationSort(id: 2, kind: .recommended),
         EvaluationSort(id: 1, kind: .latest),

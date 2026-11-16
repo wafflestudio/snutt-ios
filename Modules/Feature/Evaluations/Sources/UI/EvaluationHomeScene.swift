@@ -44,10 +44,8 @@ public struct EvaluationHomeScene: View {
     }
 
     private var feedSkeleton: some View {
-        EvaluationHomeFeed(content: EvaluationPreviewFixtures.homeContent, actions: .disabled)
-            .redacted(reason: .placeholder)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+        EvaluationHomeFeed(content: EvaluationSampleContent.homeContent, actions: .disabled)
+            .skeleton()
     }
 
     private var home: some View {
@@ -119,12 +117,8 @@ public struct EvaluationHomeScene: View {
                 }
             }
         )
-        // Runs on every appearance until the home arrives, so a load cut short by switching tabs resumes.
-        .task {
-            guard viewModel.homeState.value == nil else { return }
-            await errorAlertHandler.withAlert {
-                try await viewModel.load()
-            }
+        .loadTask(until: viewModel.homeState.value != nil) {
+            try await viewModel.load()
         }
     }
 
@@ -138,8 +132,10 @@ public struct EvaluationHomeScene: View {
             case .loaded(let content):
                 EvaluationHomeFeed(content: content, actions: homeActions)
             case .failed:
-                EvaluationLoadFailedView(retry: retryLoad)
-                    .containerRelativeFrame(.vertical)
+                EvaluationLoadFailedView {
+                    try await viewModel.load()
+                }
+                .containerRelativeFrame(.vertical)
             }
         }
         .withResponsiveTouch()
@@ -149,12 +145,6 @@ public struct EvaluationHomeScene: View {
             }
         }
         .animation(.defaultSpring, value: viewModel.homeState.value == nil)
-    }
-
-    private func retryLoad() {
-        errorAlertHandler.withAlert {
-            try await viewModel.load()
-        }
     }
 
     private var homeActions: EvaluationHomeFeed.Actions {
@@ -280,7 +270,7 @@ struct EvaluationHomeFeed: View {
 #Preview("Loading") {
     NavigationStack {
         ScrollView {
-            EvaluationHomeFeed(content: EvaluationPreviewFixtures.homeContent, actions: .disabled)
+            EvaluationHomeFeed(content: EvaluationSampleContent.homeContent, actions: .disabled)
                 .redacted(reason: .placeholder)
         }
         .navigationTitle(EvaluationsStrings.homeTitle)

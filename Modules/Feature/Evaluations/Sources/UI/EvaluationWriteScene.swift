@@ -44,16 +44,16 @@ struct EvaluationWriteScene: View {
                 case .loading:
                     EvaluationWriteForm(
                         viewModel: viewModel,
-                        target: EvaluationPreviewFixtures.writeTarget,
+                        target: EvaluationSampleContent.writeTarget,
                         isContentFocused: $isContentFocused
                     )
-                    .redacted(reason: .placeholder)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
+                    .skeleton()
                 case .loaded(let target):
                     EvaluationWriteForm(viewModel: viewModel, target: target, isContentFocused: $isContentFocused)
                 case .failed:
-                    EvaluationLoadFailedView(retry: retryLoad)
+                    EvaluationLoadFailedView {
+                        try await viewModel.load()
+                    }
                 }
             }
             .animation(.defaultSpring, value: viewModel.targetState)
@@ -75,12 +75,8 @@ struct EvaluationWriteScene: View {
             viewModel.editedEvaluation.map { .reviewEdit(evaluationID: $0.id.rawValue) }
                 ?? .reviewWrite(evLectureID: viewModel.lectureID.rawValue)
         )
-        // Runs on every appearance until the form's target arrives, so a load cut short resumes.
-        .task {
-            guard viewModel.targetState.value == nil else { return }
-            await errorAlertHandler.withAlert {
-                try await viewModel.load()
-            }
+        .loadTask(until: viewModel.targetState.value != nil) {
+            try await viewModel.load()
         }
     }
 
@@ -90,12 +86,6 @@ struct EvaluationWriteScene: View {
             guard let evaluationID = try await viewModel.submit() else { return }
             dismiss()
             onComplete(evaluationID)
-        }
-    }
-
-    private func retryLoad() {
-        errorAlertHandler.withAlert {
-            try await viewModel.load()
         }
     }
 }
@@ -405,7 +395,7 @@ extension View {
         .sheet(isPresented: .constant(true)) {
             EvaluationWriteScene(
                 lectureID: 1101,
-                editing: EvaluationPreviewFixtures.feed[0].evaluation,
+                editing: EvaluationSampleContent.feed[0].evaluation,
                 onComplete: { _ in }
             )
         }

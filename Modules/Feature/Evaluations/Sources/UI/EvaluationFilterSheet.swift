@@ -13,7 +13,6 @@ import SwiftUIUtility
 struct EvaluationFilterSheet: View {
     @State private var viewModel: EvaluationFilterViewModel
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.errorAlertHandler) private var errorAlertHandler
     private let onApply: ([SearchTag]) -> Void
 
     init(selectedTags: [SearchTag], onApply: @escaping ([SearchTag]) -> Void) {
@@ -43,12 +42,8 @@ struct EvaluationFilterSheet: View {
         }
         .presentationDetents([.medium])
         .analyticsScreen(.reviewFilter)
-        // Runs on every appearance until the tags arrive, so a load cut short resumes.
-        .task {
-            guard viewModel.groupsState.value == nil else { return }
-            await errorAlertHandler.withAlert {
-                try await viewModel.load()
-            }
+        .loadTask(until: viewModel.groupsState.value != nil) {
+            try await viewModel.load()
         }
     }
 
@@ -57,19 +52,15 @@ struct EvaluationFilterSheet: View {
         switch viewModel.groupsState {
         case .loading:
             filterColumns(
-                groups: EvaluationPreviewFixtures.tagGroups,
-                selectedGroup: EvaluationPreviewFixtures.tagGroups[0]
+                groups: EvaluationSampleContent.tagGroups,
+                selectedGroup: EvaluationSampleContent.tagGroups[0]
             )
-            .redacted(reason: .placeholder)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+            .skeleton()
         case .loaded(let groups):
             filterColumns(groups: groups, selectedGroup: viewModel.selectedGroup)
         case .failed:
             EvaluationLoadFailedView {
-                errorAlertHandler.withAlert {
-                    try await viewModel.load()
-                }
+                try await viewModel.load()
             }
         }
     }
@@ -104,6 +95,6 @@ struct EvaluationFilterSheet: View {
 #Preview {
     Color.clear
         .sheet(isPresented: .constant(true)) {
-            EvaluationFilterSheet(selectedTags: [EvaluationPreviewFixtures.tagGroups[0].tags[0]], onApply: { _ in })
+            EvaluationFilterSheet(selectedTags: [EvaluationSampleContent.tagGroups[0].tags[0]], onApply: { _ in })
         }
 }

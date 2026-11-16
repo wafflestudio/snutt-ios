@@ -38,12 +38,8 @@ struct MyEvaluationsScene: View {
                     }
                 }
             )
-            // Runs on every appearance until the evaluations arrive, so a load cut short by leaving the screen resumes.
-            .task {
-                guard viewModel.evaluationsState.value == nil else { return }
-                await errorAlertHandler.withAlert {
-                    try await viewModel.load()
-                }
+            .loadTask(until: viewModel.evaluationsState.value != nil) {
+                try await viewModel.load()
             }
     }
 
@@ -54,9 +50,7 @@ struct MyEvaluationsScene: View {
             switch viewModel.evaluationsState {
             case .loading:
                 entryList(sections)
-                    .redacted(reason: .placeholder)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
+                    .skeleton()
             case .loaded where sections.isEmpty:
                 ContentUnavailableView {
                     Label(EvaluationsStrings.myEvaluationsEmptyTitle, systemImage: "square.and.pencil")
@@ -67,8 +61,10 @@ struct MyEvaluationsScene: View {
             case .loaded:
                 entryList(sections)
             case .failed:
-                EvaluationLoadFailedView(retry: retryLoad)
-                    .containerRelativeFrame(.vertical)
+                EvaluationLoadFailedView {
+                    try await viewModel.load()
+                }
+                .containerRelativeFrame(.vertical)
             }
         }
         .withResponsiveTouch()
@@ -145,17 +141,11 @@ struct MyEvaluationsScene: View {
         }
     }
 
-    private func retryLoad() {
-        errorAlertHandler.withAlert {
-            try await viewModel.load()
-        }
-    }
-
     private static var placeholderSections: [Section] {
         [
             Section(
-                quarter: EvaluationPreviewFixtures.feed[0].evaluation.quarter,
-                items: EvaluationPreviewFixtures.feed
+                quarter: EvaluationSampleContent.feed[0].evaluation.quarter,
+                items: EvaluationSampleContent.feed
             )
         ]
     }
