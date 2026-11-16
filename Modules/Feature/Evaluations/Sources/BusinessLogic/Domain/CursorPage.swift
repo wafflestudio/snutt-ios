@@ -26,8 +26,6 @@ struct PagedContent<Item: Identifiable & Sendable & Equatable>: Equatable, Senda
         self.init(items: page.items, nextCursor: page.nextCursor)
     }
 
-    var canLoadMore: Bool { nextCursor != nil }
-
     func appending(_ page: CursorPage<Item>) -> PagedContent {
         var seenIDs = Set(items.map(\.id))
         let newItems = page.items.filter { seenIDs.insert($0.id).inserted }

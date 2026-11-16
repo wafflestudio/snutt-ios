@@ -21,7 +21,6 @@
 
 /* Add your translations below */
 
-"hello_world" = "Hello, world!";
 
 /* Home */
 "home.title" = "강의평";

@@ -82,6 +82,11 @@ final class MyEvaluationsViewModel {
         evaluationsState = .loaded(content)
     }
 
+    func reportEvaluation(_ id: EvaluationID, reason: String) async throws {
+        try await repository.reportEvaluation(id: id, reason: reason)
+        analyticsLogger.logEvent(AnalyticsAction.reportReview(evaluationID: id))
+    }
+
     private func updateEvaluation(_ id: EvaluationID, _ transform: (inout LectureEvaluation) -> Void) {
         guard case .loaded(var content) = evaluationsState else { return }
         content.update(id) { transform(&$0.evaluation) }

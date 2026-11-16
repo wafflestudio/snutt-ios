@@ -75,7 +75,7 @@ import TimetableInterface
             .appending(CursorPage(items: [first, second], nextCursor: nil))
 
         #expect(content.items.map(\.id) == [1, 2])
-        #expect(!content.canLoadMore)
+        #expect(content.nextCursor == nil)
     }
 
     @Test func searchQueryNeedsTextOrTags() {
@@ -488,7 +488,9 @@ import TimetableInterface
 
 @MainActor
 @Suite struct EvaluationPageLoaderTests {
-    private let content = PagedContent<LectureEvaluation>(items: (1...8).map { .stub(id: $0) }, nextCursor: "next")
+    private var content: PagedContent<LectureEvaluation> {
+        PagedContent(items: (1...8).map { .stub(id: $0) }, nextCursor: "next")
+    }
 
     @Test func loadsTheNextPageOnceARowNearTheEndAppears() async {
         let loader = EvaluationPageLoader()
@@ -816,7 +818,7 @@ private struct LikeRequest: Equatable {
     let isLiked: Bool
 }
 
-private final class StubEvaluationRepository: EvaluationRepository, @unchecked Sendable {
+private final class StubEvaluationRepository: EvaluationRepository {
     let sorts: [EvaluationSort]
     let feeds: LockIsolated<[EvaluationSort.Kind: [EvaluationWithLecture]]>
     let takenLectures: [TakenLecture]

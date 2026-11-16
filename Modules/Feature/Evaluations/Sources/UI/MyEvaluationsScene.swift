@@ -31,7 +31,11 @@ struct MyEvaluationsScene: View {
                         try await viewModel.load()
                     }
                 },
-                onReport: { _, _ in },
+                onReport: { id, reason in
+                    errorAlertHandler.withAlert {
+                        try await viewModel.reportEvaluation(id, reason: reason)
+                    }
+                },
                 onDelete: { id in
                     errorAlertHandler.withAlert {
                         try await viewModel.deleteEvaluation(id)
