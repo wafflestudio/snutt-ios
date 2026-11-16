@@ -44,21 +44,30 @@ enum EvaluationPreviewFixtures {
             info: lectureInfo(id: 201, title: "편집디자인", instructor: "김민지"),
             takenQuarter: Quarter(year: 2025, semester: .second),
             averageRating: 4.6,
-            myEvaluations: [
+            recentEvaluations: [
                 evaluation(
                     id: 301,
                     lectureID: 201,
                     rating: 4.0,
                     content: "매주 작업물을 가져가면 피드백이 아주 구체적으로 돌아옵니다. 편집의 기준을 잡고 싶은 학생에게 잘 맞는 수업입니다.",
                     likeCount: 12
-                )
-            ]
+                ),
+                evaluation(
+                    id: 302,
+                    lectureID: 201,
+                    rating: 5.0,
+                    content: "그리드와 타이포그래피를 처음부터 다시 배우는 느낌입니다. 과제량은 많지만 포트폴리오에 남는 결과물이 확실합니다.",
+                    likeCount: 7
+                ),
+            ],
+            hasMyEvaluation: false
         ),
         TakenLecture(
             info: lectureInfo(id: 202, title: "죽음의 과학적 이해", instructor: "정세윤"),
             takenQuarter: Quarter(year: 2025, semester: .second),
             averageRating: nil,
-            myEvaluations: []
+            recentEvaluations: [],
+            hasMyEvaluation: false
         ),
     ]
 

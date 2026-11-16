@@ -21,7 +21,10 @@ struct EvaluationMainFeedSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            EvaluationSortToggle(sorts: availableSorts, selectedSort: selectedSort, onSelect: onSelectSort)
+            EvaluationSortToggle(sorts: availableSorts.map(\.kind), selectedSort: selectedSort.kind) { kind in
+                guard let sort = availableSorts.first(where: { $0.kind == kind }) else { return }
+                onSelectSort(sort)
+            }
 
             if items.isEmpty {
                 Text(EvaluationsStrings.homeFeedEmpty)
@@ -58,13 +61,13 @@ struct EvaluationMainFeedSection: View {
 
 /// A text toggle between feed orderings, styled as "• 추천순  • 최신순".
 struct EvaluationSortToggle: View {
-    let sorts: [EvaluationSort]
-    let selectedSort: EvaluationSort
-    let onSelect: (EvaluationSort) -> Void
+    let sorts: [EvaluationSort.Kind]
+    let selectedSort: EvaluationSort.Kind
+    let onSelect: (EvaluationSort.Kind) -> Void
 
     var body: some View {
         HStack(spacing: 16) {
-            ForEach(sorts) { sort in
+            ForEach(sorts, id: \.self) { sort in
                 let isSelected = sort == selectedSort
                 Button {
                     onSelect(sort)
@@ -72,7 +75,7 @@ struct EvaluationSortToggle: View {
                     HStack(spacing: 5) {
                         Circle()
                             .frame(width: 4, height: 4)
-                        Text(sort.kind.displayTitle)
+                        Text(sort.displayTitle)
                     }
                     .font(.subheadline.weight(isSelected ? .semibold : .regular))
                     .foregroundStyle(isSelected ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))

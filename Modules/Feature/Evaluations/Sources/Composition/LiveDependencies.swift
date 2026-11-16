@@ -57,15 +57,12 @@ struct EvaluationPreviewRepository: EvaluationRepository {
 
     func fetchLectureEvaluations(
         lectureID: EvaluationLectureID,
+        sort: EvaluationSort.Kind,
         cursor: String?
     ) async throws -> CursorPage<LectureEvaluation> {
         try await simulateNetworkDelay()
-        return CursorPage(items: Fixtures.feed.map(\.evaluation), nextCursor: nil)
-    }
-
-    func fetchMyLectureEvaluations(lectureID: EvaluationLectureID) async throws -> [LectureEvaluation] {
-        try await simulateNetworkDelay()
-        return []
+        let evaluations = Fixtures.feed.map(\.evaluation)
+        return CursorPage(items: sort == .recommended ? evaluations : evaluations.reversed(), nextCursor: nil)
     }
 
     func fetchMyEvaluations(cursor: String?) async throws -> CursorPage<EvaluationWithLecture> {
@@ -98,7 +95,12 @@ struct EvaluationPreviewRepository: EvaluationRepository {
     }
 
     func deleteEvaluation(id: EvaluationID) async throws {}
-    func setLiked(_ isLiked: Bool, evaluationID: EvaluationID) async throws {}
+    /// Mirrors the server by toggling the fixture's like state, which is all previews need.
+    func setLiked(_ isLiked: Bool, evaluationID: EvaluationID) async throws -> EvaluationLike {
+        let evaluations = Fixtures.feed.map(\.evaluation) + Fixtures.takenLectures.flatMap(\.recentEvaluations)
+        let like = evaluations.first { $0.id == evaluationID }?.like ?? EvaluationLike(count: 0, isLiked: false)
+        return like.isLiked == isLiked ? like : like.toggled()
+    }
     func reportEvaluation(id: EvaluationID, reason: String) async throws {}
 
     private func simulateNetworkDelay() async throws {

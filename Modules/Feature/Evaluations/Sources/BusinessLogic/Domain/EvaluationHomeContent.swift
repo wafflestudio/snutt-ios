@@ -28,9 +28,11 @@ struct TakenLecture: Equatable, Identifiable, Sendable {
     let info: EvaluationLectureInfo
     let takenQuarter: Quarter
     /// The lecture's average rating, or `nil` when nobody has evaluated it yet.
-    var averageRating: Double?
-    /// Evaluations the current user wrote for this lecture.
-    var myEvaluations: [LectureEvaluation]
+    let averageRating: Double?
+    /// The lecture's most recent evaluations by anyone, including the current user.
+    var recentEvaluations: [LectureEvaluation]
+    /// Whether the current user evaluated this lecture for ``takenQuarter``.
+    let hasMyEvaluation: Bool
 
     var id: EvaluationLectureID { info.id }
 }

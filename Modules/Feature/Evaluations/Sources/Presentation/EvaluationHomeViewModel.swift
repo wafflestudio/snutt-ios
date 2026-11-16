@@ -81,7 +81,8 @@ final class EvaluationHomeViewModel {
         let toggledLike = evaluation.like.toggled()
         updateEvaluation(evaluation.id) { $0.like = toggledLike }
         do {
-            try await repository.setLiked(toggledLike.isLiked, evaluationID: evaluation.id)
+            let serverLike = try await repository.setLiked(toggledLike.isLiked, evaluationID: evaluation.id)
+            updateEvaluation(evaluation.id) { $0.like = serverLike }
             analyticsLogger.logEvent(
                 AnalyticsAction.likeReview(evaluationID: evaluation.id, isLiked: toggledLike.isLiked)
             )
@@ -134,7 +135,7 @@ extension EvaluationHomeContent {
             var group = group
             group.lectures = group.lectures.map { lecture in
                 var lecture = lecture
-                lecture.myEvaluations = lecture.myEvaluations.map { evaluation in
+                lecture.recentEvaluations = lecture.recentEvaluations.map { evaluation in
                     guard evaluation.id == id else { return evaluation }
                     var evaluation = evaluation
                     transform(&evaluation)

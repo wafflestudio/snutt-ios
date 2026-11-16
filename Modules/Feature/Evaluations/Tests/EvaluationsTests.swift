@@ -63,12 +63,14 @@ import TimetableInterface
     @Test func loadHomeUsesRecommendedFeedAndGroupsTakenLectures() async throws {
         let repository = StubEvaluationRepository(
             takenLectures: [
-                .stub(id: 1, quarter: Quarter(year: 2025, semester: .first)),
-                .stub(id: 2, quarter: Quarter(year: 2025, semester: .second)),
+                .stub(id: 1, quarter: Quarter(year: 2025, semester: .first), averageRating: 4.5),
+                .stub(
+                    id: 2,
+                    quarter: Quarter(year: 2025, semester: .second),
+                    recentEvaluations: [.stub(id: 20, lectureID: 2)]
+                ),
                 .stub(id: 3, quarter: Quarter(year: 2025, semester: .first)),
-            ],
-            averageRatings: [1: 4.5],
-            myEvaluations: [2: [.stub(id: 20, lectureID: 2)]]
+            ]
         )
 
         let home = try await EvaluationHomeUseCase(repository: repository).loadHome()
@@ -83,7 +85,7 @@ import TimetableInterface
         )
         #expect(home.takenLectureGroups[1].lectures.map(\.id) == [1, 3])
         #expect(home.takenLectureGroups[1].lectures[0].averageRating == 4.5)
-        #expect(home.takenLectureGroups[0].lectures[0].myEvaluations.map(\.id) == [20])
+        #expect(home.takenLectureGroups[0].lectures[0].recentEvaluations.map(\.id) == [20])
     }
 
     @Test func loadHomeFailsWithoutRequiredSorts() async {
@@ -143,7 +145,7 @@ import TimetableInterface
         let evaluation = try #require(viewModel.homeState.value?.mainFeed.first?.evaluation)
 
         try await viewModel.toggleLike(evaluation)
-        #expect(viewModel.homeState.value?.mainFeed.first?.evaluation.like == evaluation.like.toggled())
+        #expect(viewModel.homeState.value?.mainFeed.first?.evaluation.like == repository.serverLike(isLiked: true))
         #expect(repository.likeRequests.value == [LikeRequest(id: evaluation.id, isLiked: true)])
 
         repository.failsLike.setValue(true)
@@ -236,6 +238,69 @@ import TimetableInterface
 
         viewModel.clearHighlight(99)
         #expect(viewModel.highlightedEvaluationID == nil)
+    }
+
+    @Test func loadIncludesTheUsersOwnEvaluationsInRecommendedOrder() async throws {
+        let repository = StubEvaluationRepository()
+        let viewModel = withDependencies {
+            $0.evaluationRepository = repository
+        } operation: {
+            EvaluationLectureDetailViewModel(lectureID: 1)
+        }
+
+        try await viewModel.load()
+
+        #expect(viewModel.contentState.value?.sort == .recommended)
+        #expect(viewModel.contentState.value?.evaluations.items == repository.lectureEvaluations[.recommended])
+    }
+
+    @Test func selectSortReplacesEvaluationsAndKeepsSortOnReload() async throws {
+        let repository = StubEvaluationRepository()
+        let viewModel = withDependencies {
+            $0.evaluationRepository = repository
+        } operation: {
+            EvaluationLectureDetailViewModel(lectureID: 1)
+        }
+        try await viewModel.load()
+
+        try await viewModel.selectSort(.latest)
+        #expect(viewModel.contentState.value?.evaluations.items == repository.lectureEvaluations[.latest])
+
+        try await viewModel.load()
+        #expect(viewModel.contentState.value?.sort == .latest)
+        #expect(viewModel.contentState.value?.evaluations.items == repository.lectureEvaluations[.latest])
+    }
+
+    @Test func selectSortRollsBackOnFailure() async throws {
+        let repository = StubEvaluationRepository()
+        let viewModel = withDependencies {
+            $0.evaluationRepository = repository
+        } operation: {
+            EvaluationLectureDetailViewModel(lectureID: 1)
+        }
+        try await viewModel.load()
+        let previousContent = try #require(viewModel.contentState.value)
+        repository.failingSortKinds.setValue([.latest])
+
+        await #expect(throws: StubError.self) {
+            try await viewModel.selectSort(.latest)
+        }
+        #expect(viewModel.contentState.value == previousContent)
+    }
+
+    @Test func toggleLikeAppliesTheServerLikeState() async throws {
+        let repository = StubEvaluationRepository()
+        let viewModel = withDependencies {
+            $0.evaluationRepository = repository
+        } operation: {
+            EvaluationLectureDetailViewModel(lectureID: 1)
+        }
+        try await viewModel.load()
+        let evaluation = try #require(viewModel.contentState.value?.evaluations.items.first)
+
+        try await viewModel.toggleLike(evaluation)
+
+        #expect(viewModel.contentState.value?.evaluations.items.first?.like == repository.serverLike(isLiked: true))
     }
 
     @Test func createdEvaluationIsHighlightedOnceReloaded() async throws {
@@ -419,13 +484,13 @@ import TimetableInterface
                 "rating": 4.0, "like_count": 2, "is_hidden": false, "is_reported": false, "is_liked": true,
                 "from_snuev": false, "year": 2026, "semester": 1,
                 "lecture": {"id": 49268, "title": "창의적통합설계2 ", "instructor": "Chenglin Fan"},
-                "is_modifiable": false, "is_reportable": true
+                "is_modifiable": false, "is_reportable": true, "is_mine": false
               }],
               "cursor": "next", "last": false, "size": 20
             }
             """
         let response = try JSONDecoder().decode(
-            Components.Schemas.CursorPaginationResponseEvaluationWithLectureResponse.self,
+            Components.Schemas.LegacyEvCursorPageLegacyEvaluationWithLectureDto.self,
             from: Data(json.utf8)
         )
 
@@ -448,19 +513,19 @@ import TimetableInterface
                 "is_hidden": false, "is_reported": false, "from_snuev": false,
                 "year": 2026, "semester": 9,
                 "lecture": {"id": 10, "title": "강의", "instructor": ""},
-                "is_modifiable": false, "is_reportable": true
+                "is_modifiable": false, "is_reportable": true, "is_mine": false
               }, {
                 "id": 2, "content": "정상", "rating": 4.0, "like_count": 0, "is_liked": false, "user_id": "1",
                 "is_hidden": false, "is_reported": false, "from_snuev": false,
                 "year": 2026, "semester": 1,
                 "lecture": {"id": 11, "title": "강의", "instructor": ""},
-                "is_modifiable": false, "is_reportable": true
+                "is_modifiable": false, "is_reportable": true, "is_mine": false
               }],
               "last": true, "size": 20
             }
             """
         let response = try JSONDecoder().decode(
-            Components.Schemas.CursorPaginationResponseEvaluationWithLectureResponse.self,
+            Components.Schemas.LegacyEvCursorPageLegacyEvaluationWithLectureDto.self,
             from: Data(json.utf8)
         )
 
@@ -470,7 +535,7 @@ import TimetableInterface
     @Test func lastPageHasNoNextCursor() throws {
         let json = #"{"content": [], "cursor": "ignored", "last": true, "size": 20}"#
         let response = try JSONDecoder().decode(
-            Components.Schemas.CursorPaginationResponseEvaluationWithLectureResponse.self,
+            Components.Schemas.LegacyEvCursorPageLegacyEvaluationWithLectureDto.self,
             from: Data(json.utf8)
         )
         #expect(response.evaluationPage().nextCursor == nil)
@@ -481,11 +546,11 @@ import TimetableInterface
             {
               "id": 1, "user_id": "u", "content": "c", "rating": 3.5, "like_count": 0,
               "is_hidden": false, "is_reported": false, "is_liked": false, "from_snuev": true,
-              "year": 2019, "semester": 3, "lecture_id": 7, "is_modifiable": true, "is_reportable": false
+              "year": 2019, "semester": 3, "lecture_id": 7, "is_modifiable": true, "is_reportable": false, "is_mine": true
             }
             """
         let evaluation = try JSONDecoder().decode(
-            Components.Schemas.EvaluationWithSemesterResponse.self,
+            Components.Schemas.LegacyEvaluationWithSemesterDto.self,
             from: Data(json.utf8)
         ).lectureEvaluation()
 
@@ -506,9 +571,9 @@ import TimetableInterface
             }
             """
         let summary = try JSONDecoder().decode(
-            Components.Schemas.LectureEvaluationSummaryResponse.self,
+            Components.Schemas.LegacyEvLectureSummaryResponse.self,
             from: Data(json.utf8)
-        ).lectureEvaluationSummary
+        ).lectureEvaluationSummary(lectureID: 49268)
 
         #expect(summary.evaluationCount == 12)
         #expect(summary.averageRating == 4.0)
@@ -516,15 +581,46 @@ import TimetableInterface
         #expect(summary.info.metadataText == "컴퓨터공학부 · 전선 · \(EvaluationsStrings.lectureCredit(3))")
     }
 
+    @Test func takenLectureCarriesRatingRecentEvaluationsAndMyEvaluationState() throws {
+        let json = """
+            {
+              "content": [{
+                "id": 49268, "title": "편집디자인", "instructor": "김민지", "department": "디자인과",
+                "course_number": "M1", "credit": 3, "academic_year": "3학년", "classification": "전선",
+                "taken_year": 2025, "taken_semester": 3,
+                "avg_rating": 4.6, "evaluation_count": 12, "my_evaluation_exists": true,
+                "recent_evaluations": [{
+                  "id": 1, "user_id": "u", "content": "  좋은 수업  ", "rating": 4.0, "like_count": 12,
+                  "is_hidden": false, "is_reported": false, "is_liked": false, "from_snuev": false,
+                  "year": 2025, "semester": 3, "lecture_id": 49268,
+                  "is_modifiable": true, "is_reportable": false, "is_mine": true
+                }]
+              }],
+              "total_count": 1
+            }
+            """
+        let response = try JSONDecoder().decode(
+            Components.Schemas.LegacyTakenLecturesResponse.self,
+            from: Data(json.utf8)
+        )
+        let lecture = try #require(response.content.first).takenLecture()
+
+        #expect(lecture.takenQuarter == Quarter(year: 2025, semester: .second))
+        #expect(lecture.averageRating == 4.6)
+        #expect(lecture.hasMyEvaluation)
+        #expect(lecture.recentEvaluations.map(\.content) == ["좋은 수업"])
+        #expect(lecture.recentEvaluations.first?.like == EvaluationLike(count: 12, isLiked: false))
+    }
+
     @Test func mainTagsMapToSupportedSortsInServerOrder() {
-        let group = Components.Schemas.TagGroupDto(
+        let group = Components.Schemas.LegacyEvTagGroupDto(
             id: 1,
             name: "main",
             ordering: -1,
             tags: [
-                .init(id: 2, name: "추천", ordering: 3),
-                .init(id: 1, name: "최신", ordering: 1),
-                .init(id: 3, name: "명강", ordering: 4),
+                .init(id: 2, key: "RECOMMENDED", name: "Recommended", ordering: 3),
+                .init(id: 1, key: "RECENT", name: "Recent", ordering: 1),
+                .init(id: 3, key: "WELL_TAUGHT", name: "명강", ordering: 4),
             ]
         )
         #expect(
@@ -549,7 +645,7 @@ private final class StubEvaluationRepository: EvaluationRepository, @unchecked S
     let feeds: [EvaluationSort.Kind: [EvaluationWithLecture]]
     let takenLectures: [TakenLecture]
     let averageRatings: [EvaluationLectureID: Double]
-    let myEvaluations: [EvaluationLectureID: [LectureEvaluation]]
+    let lectureEvaluations: [EvaluationSort.Kind: [LectureEvaluation]]
     let myEvaluationFeed: [EvaluationWithLecture]
 
     let failingSortKinds = LockIsolated<Set<EvaluationSort.Kind>>([])
@@ -561,7 +657,6 @@ private final class StubEvaluationRepository: EvaluationRepository, @unchecked S
         sorts: [EvaluationSort] = [EvaluationSort(id: 2, kind: .recommended), EvaluationSort(id: 1, kind: .latest)],
         takenLectures: [TakenLecture] = [],
         averageRatings: [EvaluationLectureID: Double] = [:],
-        myEvaluations: [EvaluationLectureID: [LectureEvaluation]] = [:],
         myEvaluationFeed: [EvaluationWithLecture] = []
     ) {
         self.sorts = sorts
@@ -571,7 +666,10 @@ private final class StubEvaluationRepository: EvaluationRepository, @unchecked S
         ]
         self.takenLectures = takenLectures
         self.averageRatings = averageRatings
-        self.myEvaluations = myEvaluations
+        self.lectureEvaluations = [
+            .recommended: [.stub(id: 10), .stub(id: 11)],
+            .latest: [.stub(id: 11), .stub(id: 10)],
+        ]
         self.myEvaluationFeed = myEvaluationFeed
     }
 
@@ -595,13 +693,11 @@ private final class StubEvaluationRepository: EvaluationRepository, @unchecked S
 
     func fetchLectureEvaluations(
         lectureID: EvaluationLectureID,
+        sort: EvaluationSort.Kind,
         cursor: String?
     ) async throws -> CursorPage<LectureEvaluation> {
-        CursorPage(items: [], nextCursor: nil)
-    }
-
-    func fetchMyLectureEvaluations(lectureID: EvaluationLectureID) async throws -> [LectureEvaluation] {
-        myEvaluations[lectureID] ?? []
+        if failingSortKinds.value.contains(sort) { throw StubError() }
+        return CursorPage(items: lectureEvaluations[sort] ?? [], nextCursor: nil)
     }
 
     func fetchMyEvaluations(cursor: String?) async throws -> CursorPage<EvaluationWithLecture> {
@@ -632,9 +728,15 @@ private final class StubEvaluationRepository: EvaluationRepository, @unchecked S
 
     func deleteEvaluation(id: EvaluationID) async throws {}
 
-    func setLiked(_ isLiked: Bool, evaluationID: EvaluationID) async throws {
+    /// A count no client-side toggle produces, so tests can tell the server's value was applied.
+    func serverLike(isLiked: Bool) -> EvaluationLike {
+        EvaluationLike(count: 42, isLiked: isLiked)
+    }
+
+    func setLiked(_ isLiked: Bool, evaluationID: EvaluationID) async throws -> EvaluationLike {
         if failsLike.value { throw StubError() }
         likeRequests.withValue { $0.append(LikeRequest(id: evaluationID, isLiked: isLiked)) }
+        return serverLike(isLiked: isLiked)
     }
 
     func reportEvaluation(id: EvaluationID, reason: String) async throws {}
@@ -695,7 +797,18 @@ extension EvaluationLectureInfo {
 }
 
 extension TakenLecture {
-    fileprivate static func stub(id: EvaluationLectureID, quarter: Quarter) -> TakenLecture {
-        TakenLecture(info: .stub(id: id), takenQuarter: quarter, averageRating: nil, myEvaluations: [])
+    fileprivate static func stub(
+        id: EvaluationLectureID,
+        quarter: Quarter,
+        averageRating: Double? = nil,
+        recentEvaluations: [LectureEvaluation] = []
+    ) -> TakenLecture {
+        TakenLecture(
+            info: .stub(id: id),
+            takenQuarter: quarter,
+            averageRating: averageRating,
+            recentEvaluations: recentEvaluations,
+            hasMyEvaluation: false
+        )
     }
 }

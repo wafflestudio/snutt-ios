@@ -14,15 +14,12 @@ import Observation
 final class EvaluationLectureDetailViewModel {
     struct Content: Equatable {
         var summary: LectureEvaluationSummary
-        /// The current user's evaluations, which the lecture feed excludes.
-        var myEvaluations: [LectureEvaluation]
+        /// The lecture's evaluations in ``sort`` order, with the current user's own on top.
         var evaluations: PagedContent<LectureEvaluation>
-
-        /// Every evaluation in display order: the user's own first, then everyone else's.
-        var allEvaluations: [LectureEvaluation] {
-            myEvaluations + evaluations.items
-        }
+        var sort: EvaluationSort.Kind
     }
+
+    static let availableSorts: [EvaluationSort.Kind] = [.recommended, .latest]
 
     let lectureID: EvaluationLectureID
     private(set) var contentState: LoadState<Content> = .loading
@@ -46,19 +43,38 @@ final class EvaluationLectureDetailViewModel {
 
     func load() async throws {
         if contentState.isFailed { contentState = .loading }
+        let sort = contentState.value?.sort ?? Self.availableSorts[0]
         async let summary = repository.fetchLectureSummary(lectureID: lectureID)
-        async let myEvaluations = repository.fetchMyLectureEvaluations(lectureID: lectureID)
-        async let firstPage = repository.fetchLectureEvaluations(lectureID: lectureID, cursor: nil)
+        async let firstPage = repository.fetchLectureEvaluations(lectureID: lectureID, sort: sort, cursor: nil)
         do {
             contentState = .loaded(
                 Content(
                     summary: try await summary,
-                    myEvaluations: try await myEvaluations,
-                    evaluations: PagedContent(try await firstPage)
+                    evaluations: PagedContent(try await firstPage),
+                    sort: sort
                 )
             )
         } catch {
             contentState = contentState.afterFailedLoad()
+            throw error
+        }
+    }
+
+    /// Switches the order optimistically and rolls back if the request fails.
+    func selectSort(_ sort: EvaluationSort.Kind) async throws {
+        guard case .loaded(let previousContent) = contentState, previousContent.sort != sort else { return }
+        var content = previousContent
+        content.sort = sort
+        contentState = .loaded(content)
+
+        do {
+            let page = try await repository.fetchLectureEvaluations(lectureID: lectureID, sort: sort, cursor: nil)
+            guard case .loaded(var currentContent) = contentState, currentContent.sort == sort else { return }
+            currentContent.evaluations = PagedContent(page)
+            contentState = .loaded(currentContent)
+        } catch {
+            guard case .loaded(let currentContent) = contentState, currentContent.sort == sort else { return }
+            contentState = .loaded(previousContent)
             throw error
         }
     }
@@ -74,8 +90,11 @@ final class EvaluationLectureDetailViewModel {
         isLoadingMore = true
         defer { isLoadingMore = false }
 
-        guard let page = try? await repository.fetchLectureEvaluations(lectureID: lectureID, cursor: cursor),
+        let sort = content.sort
+        guard
+            let page = try? await repository.fetchLectureEvaluations(lectureID: lectureID, sort: sort, cursor: cursor),
             case .loaded(var currentContent) = contentState,
+            currentContent.sort == sort,
             currentContent.evaluations.nextCursor == cursor
         else { return }
         currentContent.evaluations = currentContent.evaluations.appending(page)
@@ -86,7 +105,8 @@ final class EvaluationLectureDetailViewModel {
         let toggledLike = evaluation.like.toggled()
         updateEvaluation(evaluation.id) { $0.like = toggledLike }
         do {
-            try await repository.setLiked(toggledLike.isLiked, evaluationID: evaluation.id)
+            let serverLike = try await repository.setLiked(toggledLike.isLiked, evaluationID: evaluation.id)
+            updateEvaluation(evaluation.id) { $0.like = serverLike }
             analyticsLogger.logEvent(
                 AnalyticsAction.likeReview(evaluationID: evaluation.id, isLiked: toggledLike.isLiked)
             )
@@ -122,12 +142,6 @@ final class EvaluationLectureDetailViewModel {
     private func updateEvaluation(_ id: EvaluationID, _ transform: (inout LectureEvaluation) -> Void) {
         guard case .loaded(var content) = contentState else { return }
         content.evaluations.update(id, transform)
-        content.myEvaluations = content.myEvaluations.map { evaluation in
-            guard evaluation.id == id else { return evaluation }
-            var evaluation = evaluation
-            transform(&evaluation)
-            return evaluation
-        }
         contentState = .loaded(content)
     }
 }

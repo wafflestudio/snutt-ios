@@ -25,30 +25,29 @@ struct EvaluationAPIRepository: EvaluationRepository {
     }
 
     func fetchEvaluations(sort: EvaluationSort, cursor: String?) async throws -> CursorPage<EvaluationWithLecture> {
-        let response = try await client.getMainTagEvaluations(
-            path: .init(id: sort.id),
+        try await client.getMainTagEvaluations(
+            path: .init(tagId: sort.id),
             query: .init(cursor: cursor)
-        ).ok.body.json
-        return response.evaluationPage()
+        ).ok.body.json.evaluationPage()
     }
 
     func fetchTakenLectures() async throws -> [TakenLecture] {
-        let response = try await client.getLecturesTakenByCurrentUser().ok.body.json
-        return response.content.compactMap { try? $0.takenLecture() }
+        try await client.getMyLatestLectures().ok.body.json.content.compactMap { try? $0.takenLecture() }
     }
 
     func fetchLectureSummary(lectureID: EvaluationLectureID) async throws -> LectureEvaluationSummary {
-        try await client.getLectureEvaluationSummary(path: .init(id: lectureID.rawValue)).ok.body.json
-            .lectureEvaluationSummary
+        try await client.getEvaluationSummaryOfLecture(path: .init(lectureId: lectureID.rawValue)).ok.body.json
+            .lectureEvaluationSummary(lectureID: lectureID)
     }
 
     func fetchLectureEvaluations(
         lectureID: EvaluationLectureID,
+        sort: EvaluationSort.Kind,
         cursor: String?
     ) async throws -> CursorPage<LectureEvaluation> {
-        let response = try await client.getLectureEvaluations(
-            path: .init(id: lectureID.rawValue),
-            query: .init(cursor: cursor)
+        let response = try await client.getEvaluationsOfLecture(
+            path: .init(lectureId: lectureID.rawValue),
+            query: .init(cursor: cursor, sort: sort.queryValue, includeMine: true)
         ).ok.body.json
         return CursorPage(
             items: response.content.compactMap { try? $0.lectureEvaluation() },
@@ -56,13 +55,8 @@ struct EvaluationAPIRepository: EvaluationRepository {
         )
     }
 
-    func fetchMyLectureEvaluations(lectureID: EvaluationLectureID) async throws -> [LectureEvaluation] {
-        try await client.getLectureEvaluationsOfMe(path: .init(id: lectureID.rawValue)).ok.body.json
-            .evaluations.compactMap { try? $0.lectureEvaluation() }
-    }
-
     func fetchMyEvaluations(cursor: String?) async throws -> CursorPage<EvaluationWithLecture> {
-        try await client.getEvaluationsOfMe(query: .init(cursor: cursor)).ok.body.json.evaluationPage()
+        try await client.getMyEvaluations(query: .init(cursor: cursor)).ok.body.json.evaluationPage()
     }
 
     func fetchSearchTagGroups() async throws -> [SearchTagGroup] {
@@ -72,7 +66,7 @@ struct EvaluationAPIRepository: EvaluationRepository {
     }
 
     func searchLectures(query: LectureSearchQuery, page: Int) async throws -> LectureSearchPage {
-        let response = try await client.getLectures(
+        let response = try await client.searchEvLectures(
             query: .init(
                 query: query.trimmedText,
                 page: Int32(page),
@@ -80,19 +74,19 @@ struct EvaluationAPIRepository: EvaluationRepository {
             )
         ).ok.body.json
         return LectureSearchPage(
-            results: response.content.map(\.lectureSearchResult),
+            results: response.content.compactMap(\.lectureSearchResult),
             page: Int(response.page),
             isLast: response.last
         )
     }
 
     func fetchWriteTarget(lectureID: EvaluationLectureID) async throws -> EvaluationWriteTarget {
-        try await client.getSemesterLectures(path: .init(id: lectureID.rawValue)).ok.body.json.writeTarget
+        try await client.getSemesterLectures(path: .init(courseId: lectureID.rawValue)).ok.body.json.writeTarget()
     }
 
     func createEvaluation(_ submission: EvaluationSubmission) async throws -> EvaluationID {
         let response = try await client.createEvaluation(
-            path: .init(id: submission.semesterLectureID.rawValue),
+            path: .init(semesterLectureId: submission.semesterLectureID.rawValue),
             body: .json(
                 .init(
                     content: submission.content,
@@ -104,12 +98,13 @@ struct EvaluationAPIRepository: EvaluationRepository {
                 )
             )
         ).ok.body.json
-        return EvaluationID(response.id)
+        guard let id = response.id else { throw EvaluationError.invalidResponse }
+        return EvaluationID(id)
     }
 
     func updateEvaluation(id: EvaluationID, _ submission: EvaluationSubmission) async throws {
-        _ = try await client.updateLectureEvaluation(
-            path: .init(id: id.rawValue),
+        _ = try await client.updateEvaluation(
+            path: .init(evaluationId: id.rawValue),
             body: .json(
                 .init(
                     content: submission.content,
@@ -117,7 +112,7 @@ struct EvaluationAPIRepository: EvaluationRepository {
                     gradeSatisfaction: submission.scores.gradeSatisfaction,
                     lifeBalance: submission.scores.lifeBalance,
                     rating: submission.rating,
-                    semesterLectureId: submission.semesterLectureID.rawValue,
+                    semesterLectureId: String(submission.semesterLectureID.rawValue),
                     teachingSkill: submission.scores.teachingSkill
                 )
             )
@@ -125,20 +120,23 @@ struct EvaluationAPIRepository: EvaluationRepository {
     }
 
     func deleteEvaluation(id: EvaluationID) async throws {
-        _ = try await client.deleteLectureEvaluation(path: .init(id: id.rawValue)).ok
+        _ = try await client.deleteEvaluation(path: .init(evaluationId: id.rawValue)).ok
     }
 
-    func setLiked(_ isLiked: Bool, evaluationID: EvaluationID) async throws {
-        if isLiked {
-            _ = try await client.likeEvaluation(path: .init(id: evaluationID.rawValue)).ok
-        } else {
-            _ = try await client.cancelLikeEvaluation(path: .init(id: evaluationID.rawValue)).ok
-        }
+    func setLiked(_ isLiked: Bool, evaluationID: EvaluationID) async throws -> EvaluationLike {
+        let path = Operations.LikeEvaluation.Input.Path(evaluationId: evaluationID.rawValue)
+        let response =
+            if isLiked {
+                try await client.likeEvaluation(path: path).ok.body.json
+            } else {
+                try await client.cancelLikeEvaluation(path: .init(evaluationId: path.evaluationId)).ok.body.json
+            }
+        return EvaluationLike(count: Int(response.likeCount), isLiked: response.isLiked)
     }
 
     func reportEvaluation(id: EvaluationID, reason: String) async throws {
-        _ = try await client.reportLectureEvaluation(
-            path: .init(id: id.rawValue),
+        _ = try await client.reportEvaluation(
+            path: .init(evaluationId: id.rawValue),
             body: .json(.init(content: reason))
         ).ok
     }
@@ -196,7 +194,7 @@ private struct EvaluationErrorDecodingMiddleware: ClientMiddleware {
 
 // MARK: - DTO Mapping
 
-extension Components.Schemas.TagGroupDto {
+extension Components.Schemas.LegacyEvTagGroupDto {
     var evaluationSorts: [EvaluationSort] {
         tags
             .sorted { lhs, rhs in
@@ -207,7 +205,7 @@ extension Components.Schemas.TagGroupDto {
 
     var searchTagGroup: SearchTagGroup {
         SearchTagGroup(
-            id: id,
+            id: Int64(id),
             name: name,
             tags:
                 tags
@@ -217,13 +215,13 @@ extension Components.Schemas.TagGroupDto {
     }
 }
 
-extension Components.Schemas.TagDto {
-    /// The server identifies main tags only by their Korean names.
+extension Components.Schemas.LegacyEvTagDto {
+    /// Main tags carry a fixed `key`; `name` is display text that may change or be localized.
     var evaluationSort: EvaluationSort? {
-        switch name {
-        case "추천":
+        switch key {
+        case "RECOMMENDED":
             EvaluationSort(id: id, kind: .recommended)
-        case "최신":
+        case "RECENT":
             EvaluationSort(id: id, kind: .latest)
         default:
             nil
@@ -231,8 +229,17 @@ extension Components.Schemas.TagDto {
     }
 }
 
-extension Components.Schemas.CursorPaginationResponseEvaluationWithLectureResponse {
-    /// Skips malformed items so one bad record doesn't fail the whole page, as ``writeTarget`` does.
+extension EvaluationSort.Kind {
+    fileprivate var queryValue: Operations.GetEvaluationsOfLecture.Input.Query.SortPayload {
+        switch self {
+        case .recommended: .recommended
+        case .latest: .latest
+        }
+    }
+}
+
+extension Components.Schemas.LegacyEvCursorPageLegacyEvaluationWithLectureDto {
+    /// Skips malformed items so one bad record doesn't fail the whole page.
     func evaluationPage() -> CursorPage<EvaluationWithLecture> {
         CursorPage(
             items: content.compactMap { try? $0.evaluationWithLecture() },
@@ -241,12 +248,13 @@ extension Components.Schemas.CursorPaginationResponseEvaluationWithLectureRespon
     }
 }
 
-extension Components.Schemas.EvaluationWithLectureResponse {
+extension Components.Schemas.LegacyEvaluationWithLectureDto {
     func evaluationWithLecture() throws -> EvaluationWithLecture {
-        EvaluationWithLecture(
+        guard let id, let lecture, let lectureID = lecture.id else { throw EvaluationError.invalidResponse }
+        return EvaluationWithLecture(
             evaluation: LectureEvaluation(
                 id: EvaluationID(id),
-                lectureID: EvaluationLectureID(lecture.id),
+                lectureID: EvaluationLectureID(lectureID),
                 rating: rating,
                 scores: EvaluationScores(
                     gradeSatisfaction: gradeSatisfaction,
@@ -259,14 +267,19 @@ extension Components.Schemas.EvaluationWithLectureResponse {
                 like: EvaluationLike(count: Int(likeCount), isLiked: isLiked),
                 permissions: .init(isModifiable: isModifiable, isReportable: isReportable)
             ),
-            lecture: lecture.evaluationLectureBrief
+            lecture: EvaluationLectureBrief(
+                id: EvaluationLectureID(lectureID),
+                title: lecture.title.trimmingCharacters(in: .whitespaces),
+                instructor: lecture.instructor.nilIfBlank
+            )
         )
     }
 }
 
-extension Components.Schemas.EvaluationWithSemesterResponse {
+extension Components.Schemas.LegacyEvaluationWithSemesterDto {
     func lectureEvaluation() throws -> LectureEvaluation {
-        LectureEvaluation(
+        guard let id else { throw EvaluationError.invalidResponse }
+        return LectureEvaluation(
             id: EvaluationID(id),
             lectureID: EvaluationLectureID(lectureId),
             rating: rating,
@@ -284,25 +297,15 @@ extension Components.Schemas.EvaluationWithSemesterResponse {
     }
 }
 
-extension Components.Schemas.SimpleLectureDto {
-    var evaluationLectureBrief: EvaluationLectureBrief {
-        EvaluationLectureBrief(
-            id: EvaluationLectureID(id),
-            title: title.trimmingCharacters(in: .whitespaces),
-            instructor: instructor.nilIfBlank
-        )
-    }
-}
-
-extension Components.Schemas.LectureTakenByUserResponse {
+extension Components.Schemas.LegacyTakenLectureDto {
     func takenLecture() throws -> TakenLecture {
-        guard let title else { throw EvaluationError.invalidResponse }
+        guard let id else { throw EvaluationError.invalidResponse }
         return TakenLecture(
             info: EvaluationLectureInfo(
                 brief: EvaluationLectureBrief(
                     id: EvaluationLectureID(id),
                     title: title.trimmingCharacters(in: .whitespaces),
-                    instructor: instructor?.nilIfBlank
+                    instructor: instructor.nilIfBlank
                 ),
                 department: department?.nilIfBlank,
                 academicYear: academicYear?.nilIfBlank,
@@ -310,19 +313,20 @@ extension Components.Schemas.LectureTakenByUserResponse {
                 credit: credit.map(Int.init)
             ),
             takenQuarter: try Quarter(year: takenYear, semester: takenSemester),
-            averageRating: nil,
-            myEvaluations: []
+            averageRating: evaluationCount > 0 ? avgRating : nil,
+            recentEvaluations: recentEvaluations.compactMap { try? $0.lectureEvaluation() },
+            hasMyEvaluation: myEvaluationExists
         )
     }
 }
 
-extension Components.Schemas.LectureEvaluationSummaryResponse {
-    var lectureEvaluationSummary: LectureEvaluationSummary {
+extension Components.Schemas.LegacyEvLectureSummaryResponse {
+    func lectureEvaluationSummary(lectureID: EvaluationLectureID) -> LectureEvaluationSummary {
         LectureEvaluationSummary(
             info: EvaluationLectureInfo(
                 brief: EvaluationLectureBrief(
-                    id: EvaluationLectureID(id),
-                    title: title?.trimmingCharacters(in: .whitespaces) ?? "",
+                    id: id.map { EvaluationLectureID($0) } ?? lectureID,
+                    title: title.trimmingCharacters(in: .whitespaces),
                     instructor: instructor?.nilIfBlank
                 ),
                 department: department?.nilIfBlank,
@@ -337,19 +341,20 @@ extension Components.Schemas.LectureEvaluationSummaryResponse {
                 gains: evaluation.avgGains,
                 lifeBalance: evaluation.avgLifeBalance
             ),
-            evaluationCount: Int(evaluation.evaluationCount ?? 0)
+            evaluationCount: Int(evaluation.evaluationCount)
         )
     }
 }
 
-extension Components.Schemas.LectureDto {
-    var lectureSearchResult: LectureSearchResult {
-        LectureSearchResult(
+extension Components.Schemas.LegacyCourseDto {
+    var lectureSearchResult: LectureSearchResult? {
+        guard let id else { return nil }
+        return LectureSearchResult(
             info: EvaluationLectureInfo(
                 brief: EvaluationLectureBrief(
                     id: EvaluationLectureID(id),
-                    title: title?.trimmingCharacters(in: .whitespaces) ?? "",
-                    instructor: instructor?.nilIfBlank
+                    title: title.trimmingCharacters(in: .whitespaces),
+                    instructor: instructor.nilIfBlank
                 ),
                 department: department?.nilIfBlank,
                 academicYear: academicYear?.nilIfBlank,
@@ -357,18 +362,19 @@ extension Components.Schemas.LectureDto {
                 credit: credit.map(Int.init)
             ),
             averageRating: evaluation.avgRating,
-            evaluationCount: Int(evaluation.evaluationCount ?? 0)
+            evaluationCount: Int(evaluation.evaluationCount)
         )
     }
 }
 
-extension Components.Schemas.LectureAndSemesterLecturesResponse {
-    var writeTarget: EvaluationWriteTarget {
-        EvaluationWriteTarget(
+extension Components.Schemas.LegacyCourseWithSemestersResponse {
+    func writeTarget() throws -> EvaluationWriteTarget {
+        guard let id else { throw EvaluationError.invalidResponse }
+        return EvaluationWriteTarget(
             lecture: EvaluationLectureBrief(
                 id: EvaluationLectureID(id),
-                title: title?.trimmingCharacters(in: .whitespaces) ?? "",
-                instructor: instructor?.nilIfBlank
+                title: title.trimmingCharacters(in: .whitespaces),
+                instructor: instructor.nilIfBlank
             ),
             semesterLectures:
                 semesterLectures

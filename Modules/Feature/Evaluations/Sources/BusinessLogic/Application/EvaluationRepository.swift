@@ -12,11 +12,12 @@ protocol EvaluationRepository: Sendable {
     func fetchTakenLectures() async throws -> [TakenLecture]
 
     func fetchLectureSummary(lectureID: EvaluationLectureID) async throws -> LectureEvaluationSummary
+    /// Fetches a lecture's evaluations, with the current user's own on top of the first page.
     func fetchLectureEvaluations(
         lectureID: EvaluationLectureID,
+        sort: EvaluationSort.Kind,
         cursor: String?
     ) async throws -> CursorPage<LectureEvaluation>
-    func fetchMyLectureEvaluations(lectureID: EvaluationLectureID) async throws -> [LectureEvaluation]
     func fetchMyEvaluations(cursor: String?) async throws -> CursorPage<EvaluationWithLecture>
 
     func fetchSearchTagGroups() async throws -> [SearchTagGroup]
@@ -26,7 +27,8 @@ protocol EvaluationRepository: Sendable {
     func createEvaluation(_ submission: EvaluationSubmission) async throws -> EvaluationID
     func updateEvaluation(id: EvaluationID, _ submission: EvaluationSubmission) async throws
     func deleteEvaluation(id: EvaluationID) async throws
-    func setLiked(_ isLiked: Bool, evaluationID: EvaluationID) async throws
+    /// Returns the like state the server holds after the change.
+    func setLiked(_ isLiked: Bool, evaluationID: EvaluationID) async throws -> EvaluationLike
     func reportEvaluation(id: EvaluationID, reason: String) async throws
 }
 

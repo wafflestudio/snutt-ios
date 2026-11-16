@@ -8,7 +8,7 @@
 import SharedUIComponents
 import SwiftUI
 
-/// Lectures the user took in one semester, each with the user's own evaluations or a prompt to write one.
+/// Lectures the user took in one semester, each with its recent evaluations or a prompt to write the first one.
 struct EvaluationTakenLectureSection: View {
     let group: TakenLectureGroup
     let onWriteEvaluation: (EvaluationLectureID) -> Void
@@ -98,10 +98,10 @@ struct TakenLectureCell: View {
         VStack(alignment: .leading, spacing: 16) {
             header
 
-            if lecture.myEvaluations.isEmpty {
+            if lecture.recentEvaluations.isEmpty {
                 TakenLectureEmptyPrompt(lectureTitle: lecture.info.brief.title, action: onWrite)
             } else {
-                ForEach(lecture.myEvaluations) { evaluation in
+                ForEach(lecture.recentEvaluations) { evaluation in
                     EvaluationRow(
                         evaluation: evaluation,
                         contentLineLimit: 3,
@@ -141,7 +141,7 @@ struct TakenLectureCell: View {
             .buttonStyle(.animatable(scale: 0.98))
             .accessibilityElement(children: .combine)
 
-            TakenLectureWriteButton(isCompleted: !lecture.myEvaluations.isEmpty, action: onWrite)
+            TakenLectureWriteButton(isCompleted: lecture.hasMyEvaluation, action: onWrite)
         }
     }
 }

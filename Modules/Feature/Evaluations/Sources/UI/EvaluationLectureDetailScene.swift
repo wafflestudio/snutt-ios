@@ -32,8 +32,8 @@ struct EvaluationLectureDetailScene: View {
                     detailContent(
                         .init(
                             summary: EvaluationPreviewFixtures.summary,
-                            myEvaluations: [],
-                            evaluations: PagedContent(items: EvaluationPreviewFixtures.feed.map(\.evaluation))
+                            evaluations: PagedContent(items: EvaluationPreviewFixtures.feed.map(\.evaluation)),
+                            sort: EvaluationLectureDetailViewModel.availableSorts[0]
                         )
                     )
                     .redacted(reason: .placeholder)
@@ -115,7 +115,21 @@ struct EvaluationLectureDetailScene: View {
             EvaluationDesignColor.sectionSeparator
                 .frame(height: 8)
 
-            if content.allEvaluations.isEmpty {
+            if !content.evaluations.items.isEmpty {
+                EvaluationSortToggle(
+                    sorts: EvaluationLectureDetailViewModel.availableSorts,
+                    selectedSort: content.sort
+                ) { sort in
+                    errorAlertHandler.withAlert {
+                        try await viewModel.selectSort(sort)
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 16)
+                .padding(.bottom, 2)
+            }
+
+            if content.evaluations.items.isEmpty {
                 ContentUnavailableView {
                     Label(EvaluationsStrings.detailEmptyTitle, systemImage: "text.bubble")
                 } description: {
@@ -124,7 +138,7 @@ struct EvaluationLectureDetailScene: View {
                 .padding(.vertical, 24)
             }
 
-            ForEach(content.allEvaluations) { evaluation in
+            ForEach(content.evaluations.items) { evaluation in
                 EvaluationRow(
                     evaluation: evaluation,
                     onToggleLike: {

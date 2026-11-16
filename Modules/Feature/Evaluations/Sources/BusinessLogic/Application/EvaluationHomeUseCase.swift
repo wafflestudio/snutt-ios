@@ -33,34 +33,11 @@ struct EvaluationHomeUseCase: Sendable {
         )
     }
 
-    /// Loads taken lectures grouped by semester, most recent first, each enriched with its
-    /// average rating and the current user's evaluations.
+    /// Loads taken lectures grouped by semester, most recent first.
     func loadTakenLectureGroups() async throws -> [TakenLectureGroup] {
         let lectures = try await repository.fetchTakenLectures()
-        let enrichedLectures = await withTaskGroup(of: (Int, TakenLecture).self) { group in
-            for (index, lecture) in lectures.enumerated() {
-                group.addTask {
-                    (index, await enriched(lecture))
-                }
-            }
-            var results = lectures
-            for await (index, lecture) in group {
-                results[index] = lecture
-            }
-            return results
-        }
-        return Dictionary(grouping: enrichedLectures, by: \.takenQuarter)
+        return Dictionary(grouping: lectures, by: \.takenQuarter)
             .map { TakenLectureGroup(quarter: $0.key, lectures: $0.value) }
             .sorted { $0.quarter > $1.quarter }
-    }
-
-    /// Enrichment is best-effort: a lecture still renders when its summary fails to load.
-    private func enriched(_ lecture: TakenLecture) async -> TakenLecture {
-        async let summary = try? repository.fetchLectureSummary(lectureID: lecture.id)
-        async let myEvaluations = try? repository.fetchMyLectureEvaluations(lectureID: lecture.id)
-        var lecture = lecture
-        lecture.averageRating = await summary?.averageRating
-        lecture.myEvaluations = await myEvaluations ?? []
-        return lecture
     }
 }
