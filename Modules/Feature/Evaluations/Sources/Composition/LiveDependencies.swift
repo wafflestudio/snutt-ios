@@ -18,10 +18,20 @@ enum EvaluationSearchFilterStoreKey: DependencyKey {
     static let previewValue: any EvaluationSearchFilterStore = EvaluationSearchFilterUserDefaultsStore()
 }
 
+enum EvaluationEmailVerificationStatusStoreKey: DependencyKey {
+    static let liveValue = EvaluationEmailVerificationStatusStore()
+    static var previewValue: EvaluationEmailVerificationStatusStore { EvaluationEmailVerificationStatusStore() }
+}
+
 extension DependencyValues {
     var evaluationRepository: any EvaluationRepository {
         get { self[EvaluationRepositoryKey.self] }
         set { self[EvaluationRepositoryKey.self] = newValue }
+    }
+
+    var evaluationEmailVerificationStatusStore: EvaluationEmailVerificationStatusStore {
+        get { self[EvaluationEmailVerificationStatusStoreKey.self] }
+        set { self[EvaluationEmailVerificationStatusStoreKey.self] = newValue }
     }
 
     var evaluationSearchFilterStore: any EvaluationSearchFilterStore {

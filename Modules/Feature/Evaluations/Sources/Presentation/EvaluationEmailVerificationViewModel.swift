@@ -16,18 +16,13 @@ import Observation
 @MainActor
 @Observable
 final class EvaluationEmailVerificationViewModel {
-    enum Status: Equatable {
-        case checking
-        case unverified
-        case verified
-    }
+    typealias Status = EvaluationEmailVerificationStatusStore.Status
 
     static let emailDomain = "@snu.ac.kr"
     static let codeLength = 6
     /// How long the server accepts a code after sending it.
     static let codeLifetime: TimeInterval = 180
 
-    private(set) var status: Status = .checking
     var emailID = ""
     var code = ""
     /// The address the latest code was sent to, or `nil` before one is requested.
@@ -47,6 +42,13 @@ final class EvaluationEmailVerificationViewModel {
     @ObservationIgnored
     @Dependency(\.date) private var date
 
+    @ObservationIgnored
+    @Dependency(\.evaluationEmailVerificationStatusStore) private var statusStore
+
+    var status: Status {
+        statusStore.status
+    }
+
     var canRequestCode: Bool {
         !emailID.trimmingCharacters(in: .whitespaces).isEmpty && !isRequestingCode
     }
@@ -64,11 +66,7 @@ final class EvaluationEmailVerificationViewModel {
     }
 
     func checkStatus() async {
-        // A failed check falls through to the evaluations, whose own loading reports the error and can be retried.
-        let isVerified = try? await authRepository.fetchIsEmailVerified()
-        // A cancelled check proves nothing, so the status stays unknown until the gate checks again.
-        guard !Task.isCancelled else { return }
-        status = isVerified == false ? .unverified : .verified
+        await statusStore.check()
     }
 
     func requestCode() async throws {
@@ -97,6 +95,6 @@ final class EvaluationEmailVerificationViewModel {
         defer { isVerifying = false }
         try await authRepository.confirmEmailVerification(code: code)
         analyticsLogger.logEvent(AnalyticsAction.verifyEmail)
-        status = .verified
+        statusStore.markVerified()
     }
 }

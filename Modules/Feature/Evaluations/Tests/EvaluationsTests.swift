@@ -516,16 +516,34 @@ import TimetableInterface
 
 @MainActor
 @Suite struct EvaluationEmailVerificationViewModelTests {
+    /// A view model per entry point, all reading one status store as they do in the app.
+    private func makeViewModels(
+        count: Int = 1,
+        authRepository: AuthRepositorySpy,
+        accessToken: LockIsolated<String?> = LockIsolated("token"),
+        now: Date = Date(timeIntervalSince1970: 0)
+    ) -> [EvaluationEmailVerificationViewModel] {
+        let authState = AuthStateSpy()
+        authState.getClosure = { _ in accessToken.value }
+        return withDependencies {
+            $0.authRepository = authRepository
+            $0.authState = authState
+            $0.date.now = now
+        } operation: {
+            let statusStore = EvaluationEmailVerificationStatusStore()
+            return withDependencies {
+                $0.evaluationEmailVerificationStatusStore = statusStore
+            } operation: {
+                (0..<count).map { _ in EvaluationEmailVerificationViewModel() }
+            }
+        }
+    }
+
     @Test func verifiesWithCodeSentToSNUEmail() async throws {
         let authRepository = AuthRepositorySpy()
         authRepository.fetchIsEmailVerifiedReturnValue = false
         let now = Date(timeIntervalSince1970: 0)
-        let viewModel = withDependencies {
-            $0.authRepository = authRepository
-            $0.date.now = now
-        } operation: {
-            EvaluationEmailVerificationViewModel()
-        }
+        let viewModel = makeViewModels(authRepository: authRepository, now: now)[0]
 
         await viewModel.checkStatus()
         #expect(viewModel.status == .unverified)
@@ -542,6 +560,46 @@ import TimetableInterface
         try await viewModel.verify()
         #expect(authRepository.confirmEmailVerificationCodeReceivedCode == "123456")
         #expect(viewModel.status == .verified)
+    }
+
+    @Test func verifyingAtOneEntryPointOpensTheOthers() async throws {
+        let authRepository = AuthRepositorySpy()
+        authRepository.fetchIsEmailVerifiedReturnValue = false
+        let viewModels = makeViewModels(count: 2, authRepository: authRepository)
+        await viewModels[0].checkStatus()
+        #expect(viewModels[1].status == .unverified)
+
+        viewModels[1].code = "123456"
+        try await viewModels[1].verify()
+
+        #expect(viewModels[0].status == .verified)
+    }
+
+    @Test func failedCheckLetsNobodyInAndCanBeRetried() async {
+        let authRepository = AuthRepositorySpy()
+        authRepository.fetchIsEmailVerifiedThrowableError = StubError()
+        let viewModel = makeViewModels(authRepository: authRepository)[0]
+
+        await viewModel.checkStatus()
+        #expect(viewModel.status == .failed)
+
+        authRepository.fetchIsEmailVerifiedThrowableError = nil
+        authRepository.fetchIsEmailVerifiedReturnValue = false
+        await viewModel.checkStatus()
+        #expect(viewModel.status == .unverified)
+    }
+
+    @Test func statusDoesNotCarryOverToAnotherSession() async {
+        let authRepository = AuthRepositorySpy()
+        authRepository.fetchIsEmailVerifiedReturnValue = true
+        let accessToken = LockIsolated<String?>("first")
+        let viewModel = makeViewModels(authRepository: authRepository, accessToken: accessToken)[0]
+        await viewModel.checkStatus()
+        #expect(viewModel.status == .verified)
+
+        accessToken.setValue("second")
+
+        #expect(viewModel.status == .checking)
     }
 }
 

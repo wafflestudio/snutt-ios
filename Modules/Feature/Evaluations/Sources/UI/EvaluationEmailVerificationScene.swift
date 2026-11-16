@@ -40,15 +40,23 @@ struct EvaluationEmailVerificationGate<Content: View, Placeholder: View>: View {
             case .unverified:
                 EvaluationEmailVerificationScene(viewModel: viewModel, onClose: onClose)
                     .transition(.opacity)
+            case .failed:
+                EvaluationEmailVerificationCheckFailedView(onClose: onClose) {
+                    Task {
+                        await viewModel.checkStatus()
+                    }
+                }
+                .transition(.opacity)
             case .verified:
                 content()
                     .transition(.opacity)
             }
         }
         .animation(.smooth(duration: 0.25), value: viewModel.status)
-        // Runs on every appearance until the status is known, so a check cut short by switching tabs resumes.
+        // Runs on every appearance until the user is verified, so a check cut short by switching tabs resumes
+        // and a status that failed to load is asked for again.
         .task {
-            guard viewModel.status == .checking else { return }
+            guard viewModel.status == .checking || viewModel.status == .failed else { return }
             await viewModel.checkStatus()
         }
     }
@@ -65,6 +73,27 @@ struct EvaluationGateProgressView: View {
         ProgressView()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color(uiColor: .systemBackground))
+    }
+}
+
+/// Shown when the status could not be checked, so the user is neither let in nor asked to verify on a guess.
+private struct EvaluationEmailVerificationCheckFailedView: View {
+    let onClose: (() -> Void)?
+    let retry: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            EvaluationLoadFailedView(retry: retry)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color(uiColor: .systemBackground))
+                .toolbar {
+                    if let onClose {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button(EvaluationsStrings.close, systemImage: "xmark", action: onClose)
+                        }
+                    }
+                }
+        }
     }
 }
 
