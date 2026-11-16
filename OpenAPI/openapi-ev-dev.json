@@ -1,34 +1,235 @@
 {
   "components" : {
     "schemas" : {
-      "CreateEvaluationReportRequest" : {
+      "LegacyCourseDto" : {
         "properties" : {
-          "content" : {
-            "minLength" : 1,
+          "academic_year" : {
+            "type" : "string"
+          },
+          "category" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "classification" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "course_number" : {
+            "type" : "string"
+          },
+          "credit" : {
+            "format" : "int32",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
+          "department" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "evaluation" : {
+            "$ref" : "#/components/schemas/LegacyCourseEvaluationSummaryDto"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
+          "instructor" : {
+            "type" : "string"
+          },
+          "title" : {
             "type" : "string"
           }
         },
         "required" : [
-          "content"
+          "course_number",
+          "evaluation",
+          "instructor",
+          "title"
         ],
         "type" : "object"
       },
-      "CreateEvaluationRequest" : {
+      "LegacyCourseEvaluationSummaryDto" : {
+        "properties" : {
+          "avg_rating" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "evaluation_count" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "evaluation_count"
+        ],
+        "type" : "object"
+      },
+      "LegacyCourseSearchResponse" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LegacyCourseDto"
+            },
+            "type" : "array"
+          },
+          "last" : {
+            "type" : "boolean"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total_count" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "content",
+          "last",
+          "page",
+          "size",
+          "total_count"
+        ],
+        "type" : "object"
+      },
+      "LegacyCourseWithSemestersResponse" : {
+        "properties" : {
+          "academic_year" : {
+            "type" : "string"
+          },
+          "category" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "classification" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "course_number" : {
+            "type" : "string"
+          },
+          "credit" : {
+            "format" : "int32",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
+          "department" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
+          "instructor" : {
+            "type" : "string"
+          },
+          "semester_lectures" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LegacySemesterLectureDto"
+            },
+            "type" : "array"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "course_number",
+          "instructor",
+          "semester_lectures",
+          "title"
+        ],
+        "type" : "object"
+      },
+      "LegacyEvaluationCourseDto" : {
+        "properties" : {
+          "id" : {
+            "format" : "int64",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
+          "instructor" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "instructor",
+          "title"
+        ],
+        "type" : "object"
+      },
+      "LegacyEvaluationCreateResponse" : {
         "properties" : {
           "content" : {
             "type" : "string"
           },
+          "from_snuev" : {
+            "type" : "boolean"
+          },
           "gains" : {
             "format" : "double",
-            "type" : "number"
+            "type" : [
+              "number",
+              "null"
+            ]
           },
           "grade_satisfaction" : {
             "format" : "double",
             "type" : "number"
           },
+          "id" : {
+            "format" : "int64",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
+          "is_hidden" : {
+            "type" : "boolean"
+          },
+          "is_reported" : {
+            "type" : "boolean"
+          },
           "life_balance" : {
             "format" : "double",
             "type" : "number"
+          },
+          "like_count" : {
+            "format" : "int64",
+            "type" : "integer"
           },
           "rating" : {
             "format" : "double",
@@ -37,113 +238,59 @@
           "teaching_skill" : {
             "format" : "double",
             "type" : "number"
+          },
+          "user_id" : {
+            "type" : "string"
           }
         },
         "required" : [
           "content",
-          "gains",
-          "grade_satisfaction",
-          "life_balance",
-          "rating",
-          "teaching_skill"
+          "from_snuev",
+          "is_hidden",
+          "is_reported",
+          "like_count",
+          "rating"
         ],
         "type" : "object"
       },
-      "CursorPaginationResponseEvaluationWithLectureResponse" : {
+      "LegacyEvaluationLikeResponse" : {
         "properties" : {
-          "content" : {
-            "items" : {
-              "$ref" : "#/components/schemas/EvaluationWithLectureResponse"
-            },
-            "type" : "array"
-          },
-          "cursor" : {
-            "type" : "string"
-          },
-          "last" : {
+          "is_liked" : {
             "type" : "boolean"
           },
-          "size" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "total_count" : {
+          "like_count" : {
             "format" : "int64",
             "type" : "integer"
           }
         },
         "required" : [
-          "content",
-          "last",
-          "size"
+          "is_liked",
+          "like_count"
         ],
         "type" : "object"
       },
-      "CursorPaginationResponseEvaluationWithSemesterResponse" : {
+      "LegacyEvaluationReportRequest" : {
         "properties" : {
           "content" : {
-            "items" : {
-              "$ref" : "#/components/schemas/EvaluationWithSemesterResponse"
-            },
-            "type" : "array"
-          },
-          "cursor" : {
-            "type" : "string"
-          },
-          "last" : {
-            "type" : "boolean"
-          },
-          "size" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "total_count" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        },
-        "required" : [
-          "content",
-          "last",
-          "size"
-        ],
-        "type" : "object"
-      },
-      "ErrorInfo" : {
-        "properties" : {
-          "code" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "message" : {
             "type" : "string"
           }
         },
         "required" : [
-          "code",
-          "message"
+          "content"
         ],
         "type" : "object"
       },
-      "ErrorResponse" : {
-        "properties" : {
-          "error" : {
-            "$ref" : "#/components/schemas/ErrorInfo"
-          }
-        },
-        "required" : [
-          "error"
-        ],
-        "type" : "object"
-      },
-      "EvaluationReportDto" : {
+      "LegacyEvaluationReportResponse" : {
         "properties" : {
           "content" : {
             "type" : "string"
           },
           "id" : {
             "format" : "int64",
-            "type" : "integer"
+            "type" : [
+              "integer",
+              "null"
+            ]
           },
           "is_hidden" : {
             "type" : "boolean"
@@ -158,28 +305,52 @@
         },
         "required" : [
           "content",
-          "id",
           "is_hidden",
-          "lecture_evaluation_id",
-          "user_id"
+          "lecture_evaluation_id"
         ],
         "type" : "object"
       },
-      "EvaluationsResponse" : {
+      "LegacyEvaluationUpdateRequest" : {
         "properties" : {
-          "evaluations" : {
-            "items" : {
-              "$ref" : "#/components/schemas/EvaluationWithSemesterResponse"
-            },
-            "type" : "array"
+          "content" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "gains" : {
+            "format" : "double",
+            "type" : [
+              "number",
+              "null"
+            ]
+          },
+          "grade_satisfaction" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "life_balance" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "rating" : {
+            "format" : "double",
+            "type" : [
+              "number",
+              "null"
+            ]
+          },
+          "semester_lecture_id" : {
+            "type" : "string"
+          },
+          "teaching_skill" : {
+            "format" : "double",
+            "type" : "number"
           }
         },
-        "required" : [
-          "evaluations"
-        ],
         "type" : "object"
       },
-      "EvaluationWithLectureResponse" : {
+      "LegacyEvaluationWithLectureDto" : {
         "properties" : {
           "content" : {
             "type" : "string"
@@ -189,7 +360,10 @@
           },
           "gains" : {
             "format" : "double",
-            "type" : "number"
+            "type" : [
+              "number",
+              "null"
+            ]
           },
           "grade_satisfaction" : {
             "format" : "double",
@@ -197,12 +371,18 @@
           },
           "id" : {
             "format" : "int64",
-            "type" : "integer"
+            "type" : [
+              "integer",
+              "null"
+            ]
           },
           "is_hidden" : {
             "type" : "boolean"
           },
           "is_liked" : {
+            "type" : "boolean"
+          },
+          "is_mine" : {
             "type" : "boolean"
           },
           "is_modifiable" : {
@@ -215,7 +395,7 @@
             "type" : "boolean"
           },
           "lecture" : {
-            "$ref" : "#/components/schemas/SimpleLectureDto"
+            "$ref" : "#/components/schemas/LegacyEvaluationCourseDto"
           },
           "life_balance" : {
             "format" : "double",
@@ -248,22 +428,20 @@
         "required" : [
           "content",
           "from_snuev",
-          "id",
           "is_hidden",
           "is_liked",
+          "is_mine",
           "is_modifiable",
           "is_reportable",
           "is_reported",
-          "lecture",
           "like_count",
           "rating",
           "semester",
-          "user_id",
           "year"
         ],
         "type" : "object"
       },
-      "EvaluationWithSemesterResponse" : {
+      "LegacyEvaluationWithSemesterDto" : {
         "properties" : {
           "content" : {
             "type" : "string"
@@ -273,7 +451,10 @@
           },
           "gains" : {
             "format" : "double",
-            "type" : "number"
+            "type" : [
+              "number",
+              "null"
+            ]
           },
           "grade_satisfaction" : {
             "format" : "double",
@@ -281,12 +462,18 @@
           },
           "id" : {
             "format" : "int64",
-            "type" : "integer"
+            "type" : [
+              "integer",
+              "null"
+            ]
           },
           "is_hidden" : {
             "type" : "boolean"
           },
           "is_liked" : {
+            "type" : "boolean"
+          },
+          "is_mine" : {
             "type" : "boolean"
           },
           "is_modifiable" : {
@@ -333,9 +520,9 @@
         "required" : [
           "content",
           "from_snuev",
-          "id",
           "is_hidden",
           "is_liked",
+          "is_mine",
           "is_modifiable",
           "is_reportable",
           "is_reported",
@@ -343,103 +530,14 @@
           "like_count",
           "rating",
           "semester",
-          "user_id",
           "year"
         ],
         "type" : "object"
       },
-      "LectureAndSemesterLecturesResponse" : {
-        "properties" : {
-          "academic_year" : {
-            "type" : "string"
-          },
-          "category" : {
-            "type" : "string"
-          },
-          "classification" : {
-            "type" : "string"
-          },
-          "course_number" : {
-            "type" : "string"
-          },
-          "credit" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "department" : {
-            "type" : "string"
-          },
-          "id" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "instructor" : {
-            "type" : "string"
-          },
-          "semester_lectures" : {
-            "items" : {
-              "$ref" : "#/components/schemas/SemesterLectureDto"
-            },
-            "type" : "array"
-          },
-          "title" : {
-            "type" : "string"
-          }
-        },
-        "required" : [
-          "id",
-          "semester_lectures"
-        ],
-        "type" : "object"
-      },
-      "LectureDto" : {
-        "properties" : {
-          "academic_year" : {
-            "type" : "string"
-          },
-          "category" : {
-            "type" : "string"
-          },
-          "classification" : {
-            "type" : "string"
-          },
-          "course_number" : {
-            "type" : "string"
-          },
-          "credit" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "department" : {
-            "type" : "string"
-          },
-          "evaluation" : {
-            "$ref" : "#/components/schemas/LectureEvaluationSimpleSummary"
-          },
-          "id" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "instructor" : {
-            "type" : "string"
-          },
-          "title" : {
-            "type" : "string"
-          }
-        },
-        "required" : [
-          "evaluation",
-          "id"
-        ],
-        "type" : "object"
-      },
-      "LectureEvaluationDto" : {
+      "LegacyEvaluationWriteRequest" : {
         "properties" : {
           "content" : {
             "type" : "string"
-          },
-          "from_snuev" : {
-            "type" : "boolean"
           },
           "gains" : {
             "format" : "double",
@@ -449,23 +547,9 @@
             "format" : "double",
             "type" : "number"
           },
-          "id" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "is_hidden" : {
-            "type" : "boolean"
-          },
-          "is_reported" : {
-            "type" : "boolean"
-          },
           "life_balance" : {
             "format" : "double",
             "type" : "number"
-          },
-          "like_count" : {
-            "format" : "int64",
-            "type" : "integer"
           },
           "rating" : {
             "format" : "double",
@@ -474,37 +558,19 @@
           "teaching_skill" : {
             "format" : "double",
             "type" : "number"
-          },
-          "user_id" : {
-            "type" : "string"
           }
         },
         "required" : [
           "content",
-          "from_snuev",
-          "id",
-          "is_hidden",
-          "is_reported",
-          "like_count",
+          "gains",
+          "grade_satisfaction",
+          "life_balance",
           "rating",
-          "user_id"
+          "teaching_skill"
         ],
         "type" : "object"
       },
-      "LectureEvaluationSimpleSummary" : {
-        "properties" : {
-          "avg_rating" : {
-            "format" : "double",
-            "type" : "number"
-          },
-          "evaluation_count" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        },
-        "type" : "object"
-      },
-      "LectureEvaluationSummary" : {
+      "LegacyEvAveragesDto" : {
         "properties" : {
           "avg_gains" : {
             "format" : "double",
@@ -531,168 +597,27 @@
             "type" : "integer"
           }
         },
-        "type" : "object"
-      },
-      "LectureEvaluationSummaryResponse" : {
-        "properties" : {
-          "academic_year" : {
-            "type" : "string"
-          },
-          "category" : {
-            "type" : "string"
-          },
-          "classification" : {
-            "type" : "string"
-          },
-          "course_number" : {
-            "type" : "string"
-          },
-          "credit" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "department" : {
-            "type" : "string"
-          },
-          "evaluation" : {
-            "$ref" : "#/components/schemas/LectureEvaluationSummary"
-          },
-          "id" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "instructor" : {
-            "type" : "string"
-          },
-          "title" : {
-            "type" : "string"
-          }
-        },
         "required" : [
-          "evaluation",
-          "id"
+          "evaluation_count"
         ],
         "type" : "object"
       },
-      "LectureIdListResponse" : {
+      "LegacyEvCursorPageLegacyEvaluationWithLectureDto" : {
         "properties" : {
           "content" : {
             "items" : {
-              "$ref" : "#/components/schemas/LectureIdResponse"
+              "$ref" : "#/components/schemas/LegacyEvaluationWithLectureDto"
             },
             "type" : "array"
           },
-          "total_count" : {
-            "format" : "int32",
-            "type" : "integer"
-          }
-        },
-        "required" : [
-          "content",
-          "total_count"
-        ],
-        "type" : "object"
-      },
-      "LectureIdResponse" : {
-        "properties" : {
-          "ev_lecture_id" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "id" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "snutt_id" : {
-            "type" : "string"
-          }
-        },
-        "required" : [
-          "ev_lecture_id",
-          "id"
-        ],
-        "type" : "object"
-      },
-      "LectureTakenByUserResponse" : {
-        "properties" : {
-          "academic_year" : {
-            "type" : "string"
-          },
-          "category" : {
-            "type" : "string"
-          },
-          "classification" : {
-            "type" : "string"
-          },
-          "course_number" : {
-            "type" : "string"
-          },
-          "credit" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "department" : {
-            "type" : "string"
-          },
-          "id" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "instructor" : {
-            "type" : "string"
-          },
-          "taken_semester" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "taken_year" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "title" : {
-            "type" : "string"
-          }
-        },
-        "required" : [
-          "id",
-          "taken_semester",
-          "taken_year"
-        ],
-        "type" : "object"
-      },
-      "ListResponseLectureTakenByUserResponse" : {
-        "properties" : {
-          "content" : {
-            "items" : {
-              "$ref" : "#/components/schemas/LectureTakenByUserResponse"
-            },
-            "type" : "array"
-          },
-          "total_count" : {
-            "format" : "int32",
-            "type" : "integer"
-          }
-        },
-        "required" : [
-          "content",
-          "total_count"
-        ],
-        "type" : "object"
-      },
-      "PaginationResponseLectureDto" : {
-        "properties" : {
-          "content" : {
-            "items" : {
-              "$ref" : "#/components/schemas/LectureDto"
-            },
-            "type" : "array"
+          "cursor" : {
+            "type" : [
+              "string",
+              "null"
+            ]
           },
           "last" : {
             "type" : "boolean"
-          },
-          "page" : {
-            "format" : "int32",
-            "type" : "integer"
           },
           "size" : {
             "format" : "int32",
@@ -706,40 +631,213 @@
         "required" : [
           "content",
           "last",
-          "page",
           "size"
         ],
         "type" : "object"
       },
-      "SearchLectureRequest" : {
+      "LegacyEvCursorPageLegacyEvaluationWithSemesterDto" : {
         "properties" : {
-          "page" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LegacyEvaluationWithSemesterDto"
+            },
+            "type" : "array"
+          },
+          "cursor" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "last" : {
+            "type" : "boolean"
+          },
+          "size" : {
             "format" : "int32",
             "type" : "integer"
           },
-          "query" : {
+          "total_count" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "content",
+          "last",
+          "size"
+        ],
+        "type" : "object"
+      },
+      "LegacyEvLectureSummaryResponse" : {
+        "properties" : {
+          "academic_year" : {
             "type" : "string"
+          },
+          "category" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "classification" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "course_number" : {
+            "type" : "string"
+          },
+          "credit" : {
+            "format" : "int32",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
+          "department" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "evaluation" : {
+            "$ref" : "#/components/schemas/LegacyEvAveragesDto"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
+          "instructor" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "course_number",
+          "evaluation",
+          "title"
+        ],
+        "type" : "object"
+      },
+      "LegacyEvTagDto" : {
+        "properties" : {
+          "description" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "key" : {
+            "description" : "고정 식별자. name은 표시용이라 바뀔 수 있다.",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "ordering" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "id",
+          "name",
+          "ordering"
+        ],
+        "type" : "object"
+      },
+      "LegacyEvTagGroupDto" : {
+        "properties" : {
+          "color" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "ordering" : {
+            "format" : "int32",
+            "type" : "integer"
           },
           "tags" : {
             "items" : {
-              "format" : "int64",
-              "type" : "integer"
+              "$ref" : "#/components/schemas/LegacyEvTagDto"
             },
             "type" : "array"
           }
         },
         "required" : [
-          "page",
-          "query",
+          "id",
+          "name",
+          "ordering",
           "tags"
         ],
         "type" : "object"
       },
-      "SearchTagResponse" : {
+      "LegacyLectureIdResponse" : {
+        "properties" : {
+          "evLectureId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "snuttId" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required" : [
+          "evLectureId",
+          "id"
+        ],
+        "type" : "object"
+      },
+      "LegacyMyLectureEvaluationsResponse" : {
+        "properties" : {
+          "evaluations" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LegacyEvaluationWithSemesterDto"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "evaluations"
+        ],
+        "type" : "object"
+      },
+      "LegacySearchTagGroupsResponse" : {
         "properties" : {
           "tag_groups" : {
             "items" : {
-              "$ref" : "#/components/schemas/TagGroupDto"
+              "$ref" : "#/components/schemas/LegacyEvTagGroupDto"
             },
             "type" : "array"
           }
@@ -749,7 +847,7 @@
         ],
         "type" : "object"
       },
-      "SemesterLectureDto" : {
+      "LegacySemesterLectureDto" : {
         "properties" : {
           "academic_year" : {
             "type" : "string"
@@ -796,129 +894,138 @@
         ],
         "type" : "object"
       },
-      "SimpleLectureDto" : {
+      "LegacyTakenLectureDto" : {
         "properties" : {
-          "id" : {
+          "academic_year" : {
+            "type" : "string"
+          },
+          "avg_rating" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "category" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "classification" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "course_number" : {
+            "type" : "string"
+          },
+          "credit" : {
+            "format" : "int32",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
+          "department" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "evaluation_count" : {
             "format" : "int64",
             "type" : "integer"
           },
+          "id" : {
+            "format" : "int64",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
           "instructor" : {
             "type" : "string"
+          },
+          "my_evaluation_exists" : {
+            "description" : "해당 강의에 해당 학기(`taken_year`, `taken_semester`)에 본인이 강의평을 썼으면 true, 강의평이 없거나 다른 학기에만 썼으면 false다.",
+            "type" : "boolean"
+          },
+          "recent_evaluations" : {
+            "description" : "해당 강의에 달린 강의평 중 최근 학기 순으로 최대 2개다. 수강 학기와 작성자를 구분하지 않는다.",
+            "items" : {
+              "$ref" : "#/components/schemas/LegacyEvaluationWithSemesterDto"
+            },
+            "type" : "array"
+          },
+          "taken_semester" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "taken_year" : {
+            "format" : "int32",
+            "type" : "integer"
           },
           "title" : {
             "type" : "string"
           }
         },
         "required" : [
-          "id",
+          "course_number",
+          "evaluation_count",
           "instructor",
+          "my_evaluation_exists",
+          "recent_evaluations",
+          "taken_semester",
+          "taken_year",
           "title"
         ],
         "type" : "object"
       },
-      "TagDto" : {
-        "properties" : {
-          "description" : {
-            "type" : "string"
-          },
-          "id" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "ordering" : {
-            "format" : "int32",
-            "type" : "integer"
-          }
-        },
-        "required" : [
-          "id",
-          "name",
-          "ordering"
-        ],
-        "type" : "object"
-      },
-      "TagGroupDto" : {
-        "properties" : {
-          "color" : {
-            "type" : "string"
-          },
-          "id" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "ordering" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "tags" : {
-            "items" : {
-              "$ref" : "#/components/schemas/TagDto"
-            },
-            "type" : "array"
-          }
-        },
-        "required" : [
-          "id",
-          "name",
-          "ordering",
-          "tags"
-        ],
-        "type" : "object"
-      },
-      "UpdateEvaluationRequest" : {
+      "LegacyTakenLecturesResponse" : {
         "properties" : {
           "content" : {
-            "type" : "string"
+            "items" : {
+              "$ref" : "#/components/schemas/LegacyTakenLectureDto"
+            },
+            "type" : "array"
           },
-          "gains" : {
-            "format" : "double",
-            "type" : "number"
-          },
-          "grade_satisfaction" : {
-            "format" : "double",
-            "type" : "number"
-          },
-          "life_balance" : {
-            "format" : "double",
-            "type" : "number"
-          },
-          "rating" : {
-            "format" : "double",
-            "type" : "number"
-          },
-          "semester_lecture_id" : {
-            "format" : "int64",
+          "total_count" : {
+            "format" : "int32",
             "type" : "integer"
-          },
-          "teaching_skill" : {
-            "format" : "double",
-            "type" : "number"
           }
         },
+        "required" : [
+          "content",
+          "total_count"
+        ],
         "type" : "object"
+      }
+    },
+    "securitySchemes" : {
+      "legacyApiKey" : {
+        "in" : "header",
+        "name" : "x-access-apikey",
+        "type" : "apiKey"
+      },
+      "legacyToken" : {
+        "in" : "header",
+        "name" : "x-access-token",
+        "type" : "apiKey"
       }
     }
   },
   "info" : {
-    "description" : "\n                    Responses 의 \"user_id\" 는 /ev-service/* 를 routing하는 환경에서 실제로는 아래와 같은 schema로 변환됩니다.\n                    \n                    \"user\": {\n                        \"id\": \"string\",\n                        \"email\": \"string\", (nullable)\n                        \"local_id\": \"string\", (nullable)\n                        \"fb_name\": \"string\" (nullable)\n                    }\n                ",
-    "title" : "Snutt Lecture Evaluation Service API definition",
-    "version" : "v0.0.1"
+    "title" : "OpenAPI definition",
+    "version" : "v0"
   },
   "openapi" : "3.1.0",
   "paths" : {
-    "/v1/evaluations/{id}" : {
+    "/v1/evaluations/{evaluationId}" : {
       "delete" : {
-        "operationId" : "deleteLectureEvaluation",
+        "operationId" : "deleteEvaluation",
         "parameters" : [
           {
             "in" : "path",
-            "name" : "id",
+            "name" : "evaluationId",
             "required" : true,
             "schema" : {
               "format" : "int64",
@@ -931,16 +1038,26 @@
             "description" : "OK"
           }
         },
+        "security" : [
+          {
+            "legacyApiKey" : [
+
+            ],
+            "legacyToken" : [
+
+            ]
+          }
+        ],
         "tags" : [
-          "evaluation-controller"
+          "v-1-compat-ev-controller"
         ]
       },
       "get" : {
-        "operationId" : "getLectureEvaluation",
+        "operationId" : "getEvaluation",
         "parameters" : [
           {
             "in" : "path",
-            "name" : "id",
+            "name" : "evaluationId",
             "required" : true,
             "schema" : {
               "format" : "int64",
@@ -953,23 +1070,33 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/EvaluationWithSemesterResponse"
+                  "$ref" : "#/components/schemas/LegacyEvaluationWithSemesterDto"
                 }
               }
             },
             "description" : "OK"
           }
         },
+        "security" : [
+          {
+            "legacyApiKey" : [
+
+            ],
+            "legacyToken" : [
+
+            ]
+          }
+        ],
         "tags" : [
-          "evaluation-controller"
+          "v-1-compat-ev-controller"
         ]
       },
       "patch" : {
-        "operationId" : "updateLectureEvaluation",
+        "operationId" : "updateEvaluation",
         "parameters" : [
           {
             "in" : "path",
-            "name" : "id",
+            "name" : "evaluationId",
             "required" : true,
             "schema" : {
               "format" : "int64",
@@ -981,7 +1108,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/UpdateEvaluationRequest"
+                "$ref" : "#/components/schemas/LegacyEvaluationUpdateRequest"
               }
             }
           },
@@ -992,25 +1119,35 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/EvaluationWithSemesterResponse"
+                  "$ref" : "#/components/schemas/LegacyEvaluationWithSemesterDto"
                 }
               }
             },
             "description" : "OK"
           }
         },
+        "security" : [
+          {
+            "legacyApiKey" : [
+
+            ],
+            "legacyToken" : [
+
+            ]
+          }
+        ],
         "tags" : [
-          "evaluation-controller"
+          "v-1-compat-ev-controller"
         ]
       }
     },
-    "/v1/evaluations/{id}/likes" : {
+    "/v1/evaluations/{evaluationId}/likes" : {
       "delete" : {
         "operationId" : "cancelLikeEvaluation",
         "parameters" : [
           {
             "in" : "path",
-            "name" : "id",
+            "name" : "evaluationId",
             "required" : true,
             "schema" : {
               "format" : "int64",
@@ -1020,11 +1157,28 @@
         ],
         "responses" : {
           "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LegacyEvaluationLikeResponse"
+                }
+              }
+            },
             "description" : "OK"
           }
         },
+        "security" : [
+          {
+            "legacyApiKey" : [
+
+            ],
+            "legacyToken" : [
+
+            ]
+          }
+        ],
         "tags" : [
-          "evaluation-controller"
+          "v-1-compat-ev-controller"
         ]
       },
       "post" : {
@@ -1032,7 +1186,7 @@
         "parameters" : [
           {
             "in" : "path",
-            "name" : "id",
+            "name" : "evaluationId",
             "required" : true,
             "schema" : {
               "format" : "int64",
@@ -1042,21 +1196,38 @@
         ],
         "responses" : {
           "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LegacyEvaluationLikeResponse"
+                }
+              }
+            },
             "description" : "OK"
           }
         },
+        "security" : [
+          {
+            "legacyApiKey" : [
+
+            ],
+            "legacyToken" : [
+
+            ]
+          }
+        ],
         "tags" : [
-          "evaluation-controller"
+          "v-1-compat-ev-controller"
         ]
       }
     },
-    "/v1/evaluations/{id}/report" : {
+    "/v1/evaluations/{evaluationId}/report" : {
       "post" : {
-        "operationId" : "reportLectureEvaluation",
+        "operationId" : "reportEvaluation",
         "parameters" : [
           {
             "in" : "path",
-            "name" : "id",
+            "name" : "evaluationId",
             "required" : true,
             "schema" : {
               "format" : "int64",
@@ -1068,7 +1239,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/CreateEvaluationReportRequest"
+                "$ref" : "#/components/schemas/LegacyEvaluationReportRequest"
               }
             }
           },
@@ -1079,31 +1250,31 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/EvaluationReportDto"
+                  "$ref" : "#/components/schemas/LegacyEvaluationReportResponse"
                 }
               }
             },
             "description" : "OK"
-          },
-          "409" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description" : "29003 EVALUATION_REPORT_ALREADY_EXISTS"
           }
         },
+        "security" : [
+          {
+            "legacyApiKey" : [
+
+            ],
+            "legacyToken" : [
+
+            ]
+          }
+        ],
         "tags" : [
-          "evaluation-controller"
+          "v-1-compat-ev-controller"
         ]
       }
     },
     "/v1/evaluations/users/me" : {
       "get" : {
-        "operationId" : "getEvaluationsOfMe",
+        "operationId" : "getMyEvaluations",
         "parameters" : [
           {
             "in" : "query",
@@ -1119,41 +1290,52 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/CursorPaginationResponseEvaluationWithLectureResponse"
+                  "$ref" : "#/components/schemas/LegacyEvCursorPageLegacyEvaluationWithLectureDto"
                 }
               }
             },
             "description" : "OK"
           }
         },
+        "security" : [
+          {
+            "legacyApiKey" : [
+
+            ],
+            "legacyToken" : [
+
+            ]
+          }
+        ],
         "tags" : [
-          "evaluation-controller"
+          "v-1-compat-ev-controller"
         ]
       }
     },
     "/v1/lectures" : {
       "get" : {
-        "operationId" : "getLectures",
+        "operationId" : "searchEvLectures",
         "parameters" : [
           {
             "in" : "query",
             "name" : "query",
-            "required" : true,
+            "required" : false,
             "schema" : {
+              "default" : "",
               "type" : "string"
             }
           },
           {
             "in" : "query",
             "name" : "page",
-            "required" : true,
+            "required" : false,
             "schema" : {
+              "default" : 0,
               "format" : "int32",
               "type" : "integer"
             }
           },
           {
-            "explode" : true,
             "in" : "query",
             "name" : "tags",
             "required" : false,
@@ -1163,8 +1345,7 @@
                 "type" : "integer"
               },
               "type" : "array"
-            },
-            "style" : "form"
+            }
           }
         ],
         "responses" : {
@@ -1172,25 +1353,35 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PaginationResponseLectureDto"
+                  "$ref" : "#/components/schemas/LegacyCourseSearchResponse"
                 }
               }
             },
             "description" : "OK"
           }
         },
+        "security" : [
+          {
+            "legacyApiKey" : [
+
+            ],
+            "legacyToken" : [
+
+            ]
+          }
+        ],
         "tags" : [
-          "lecture-controller"
+          "v-1-compat-course-search-controller"
         ]
       }
     },
-    "/v1/lectures/{id}/evaluation-summary" : {
+    "/v1/lectures/{courseId}/semester-lectures" : {
       "get" : {
-        "operationId" : "getLectureEvaluationSummary",
+        "operationId" : "getSemesterLectures",
         "parameters" : [
           {
             "in" : "path",
-            "name" : "id",
+            "name" : "courseId",
             "required" : true,
             "schema" : {
               "format" : "int64",
@@ -1203,26 +1394,76 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/LectureEvaluationSummaryResponse"
+                  "$ref" : "#/components/schemas/LegacyCourseWithSemestersResponse"
                 }
               }
             },
             "description" : "OK"
           }
         },
+        "security" : [
+          {
+            "legacyApiKey" : [
+
+            ],
+            "legacyToken" : [
+
+            ]
+          }
+        ],
         "tags" : [
-          "evaluation-controller"
+          "v-1-compat-course-search-controller"
         ]
       }
     },
-    "/v1/lectures/{id}/evaluations" : {
+    "/v1/lectures/{lectureId}/evaluation-summary" : {
       "get" : {
-        "description" : "해당 강의의 강의평 전체 수를 total_count, 자신의 강의평을 제외한 강의평들을 content로 제공",
-        "operationId" : "getLectureEvaluations",
+        "operationId" : "getEvaluationSummaryOfLecture",
         "parameters" : [
           {
             "in" : "path",
-            "name" : "id",
+            "name" : "lectureId",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LegacyEvLectureSummaryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "legacyApiKey" : [
+
+            ],
+            "legacyToken" : [
+
+            ]
+          }
+        ],
+        "tags" : [
+          "v-1-compat-ev-controller"
+        ]
+      }
+    },
+    "/v1/lectures/{lectureId}/evaluations" : {
+      "get" : {
+        "operationId" : "getEvaluationsOfLecture",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "lectureId",
             "required" : true,
             "schema" : {
               "format" : "int64",
@@ -1236,6 +1477,52 @@
             "schema" : {
               "type" : "string"
             }
+          },
+          {
+            "in" : "query",
+            "name" : "sort",
+            "required" : false,
+            "schema" : {
+              "enum" : [
+                "latest",
+                "recommended"
+              ],
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "year",
+            "required" : false,
+            "schema" : {
+              "format" : "int32",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "semester",
+            "required" : false,
+            "schema" : {
+              "enum" : [
+                1,
+                2,
+                3,
+                4
+              ],
+              "format" : "int32",
+              "type" : "integer"
+            }
+          },
+          {
+            "description" : "true면 본인 강의평을 첫 페이지 맨 위에 포함한다",
+            "in" : "query",
+            "name" : "include_mine",
+            "required" : false,
+            "schema" : {
+              "default" : false,
+              "type" : "boolean"
+            }
           }
         ],
         "responses" : {
@@ -1243,25 +1530,35 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/CursorPaginationResponseEvaluationWithSemesterResponse"
+                  "$ref" : "#/components/schemas/LegacyEvCursorPageLegacyEvaluationWithSemesterDto"
                 }
               }
             },
             "description" : "OK"
           }
         },
+        "security" : [
+          {
+            "legacyApiKey" : [
+
+            ],
+            "legacyToken" : [
+
+            ]
+          }
+        ],
         "tags" : [
-          "evaluation-controller"
+          "v-1-compat-ev-controller"
         ]
       }
     },
-    "/v1/lectures/{id}/evaluations/users/me" : {
+    "/v1/lectures/{lectureId}/evaluations/users/me" : {
       "get" : {
-        "operationId" : "getLectureEvaluationsOfMe",
+        "operationId" : "getMyEvaluationsOfLecture",
         "parameters" : [
           {
             "in" : "path",
-            "name" : "id",
+            "name" : "lectureId",
             "required" : true,
             "schema" : {
               "format" : "int64",
@@ -1274,55 +1571,33 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/EvaluationsResponse"
+                  "$ref" : "#/components/schemas/LegacyMyLectureEvaluationsResponse"
                 }
               }
             },
             "description" : "OK"
           }
         },
-        "tags" : [
-          "evaluation-controller"
-        ]
-      }
-    },
-    "/v1/lectures/{id}/semester-lectures" : {
-      "get" : {
-        "operationId" : "getSemesterLectures",
-        "parameters" : [
+        "security" : [
           {
-            "in" : "path",
-            "name" : "id",
-            "required" : true,
-            "schema" : {
-              "format" : "int64",
-              "type" : "integer"
-            }
+            "legacyApiKey" : [
+
+            ],
+            "legacyToken" : [
+
+            ]
           }
         ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/LectureAndSemesterLecturesResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
         "tags" : [
-          "lecture-controller"
+          "v-1-compat-ev-controller"
         ]
       }
     },
     "/v1/lectures/id" : {
       "get" : {
-        "operationId" : "getLectureId_1",
+        "operationId" : "getCourseIdByLectureId",
         "parameters" : [
           {
-            "description" : "snuttId (mongoId) of the lecture",
             "in" : "query",
             "name" : "semesterLectureSnuttId",
             "required" : true,
@@ -1331,7 +1606,6 @@
             }
           },
           {
-            "description" : "course number of the lecture",
             "in" : "query",
             "name" : "course_number",
             "required" : true,
@@ -1340,7 +1614,6 @@
             }
           },
           {
-            "description" : "instructor of the lecture",
             "in" : "query",
             "name" : "instructor",
             "required" : true,
@@ -1354,138 +1627,43 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/LectureIdResponse"
+                  "$ref" : "#/components/schemas/LegacyLectureIdResponse"
                 }
               }
             },
             "description" : "OK"
-          },
-          "409" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "oneOf" : [
-                    {
-                      "$ref" : "#/components/schemas/LectureIdResponse"
-                    },
-                    {
-                      "$ref" : "#/components/schemas/ErrorResponse"
-                    }
-                  ]
-                }
-              }
-            },
-            "description" : "24001 LECTURE_NOT_FOUND"
           }
         },
-        "tags" : [
-          "lecture-controller"
-        ]
-      }
-    },
-    "/v1/lectures/ids" : {
-      "get" : {
-        "operationId" : "getLectureId",
-        "parameters" : [
+        "security" : [
           {
-            "description" : "snuttId (mongoId) of the lecture",
-            "in" : "query",
-            "name" : "semesterLectureSnuttIds",
-            "required" : true,
-            "schema" : {
-              "items" : {
-                "type" : "string"
-              },
-              "type" : "array"
-            }
+            "legacyApiKey" : [
+
+            ],
+            "legacyToken" : [
+
+            ]
+          },
+          {
+            "legacyApiKey" : [
+
+            ],
+            "legacyToken" : [
+
+            ]
           }
         ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/LectureIdListResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          },
-          "409" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description" : "24001 LECTURE_NOT_FOUND"
-          }
-        },
         "tags" : [
-          "lecture-controller"
+          "v-1-compat-course-search-controller"
         ]
       }
     },
-    "/v1/lectures/snutt-summary" : {
-      "get" : {
-        "operationId" : "getEvLectureSummaryForSnutt",
-        "parameters" : [
-          {
-            "description" : "snuttId (mongoId) of the lecture",
-            "in" : "query",
-            "name" : "snuttId",
-            "required" : true,
-            "schema" : {
-              "type" : "string"
-            }
-          },
-          {
-            "in" : "query",
-            "name" : "semesterLectureSnuttIds",
-            "required" : true,
-            "schema" : {
-              "items" : {
-                "type" : "string"
-              },
-              "type" : "array"
-            }
-          }
-        ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/LectureIdListResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          },
-          "409" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description" : "24001 LECTURE_NOT_FOUND"
-          }
-        },
-        "tags" : [
-          "lecture-controller"
-        ]
-      }
-    },
-    "/v1/semester-lectures/{id}/evaluations" : {
+    "/v1/semester-lectures/{semesterLectureId}/evaluations" : {
       "post" : {
         "operationId" : "createEvaluation",
         "parameters" : [
           {
             "in" : "path",
-            "name" : "id",
+            "name" : "semesterLectureId",
             "required" : true,
             "schema" : {
               "format" : "int64",
@@ -1497,7 +1675,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/CreateEvaluationRequest"
+                "$ref" : "#/components/schemas/LegacyEvaluationWriteRequest"
               }
             }
           },
@@ -1508,25 +1686,25 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/LectureEvaluationDto"
+                  "$ref" : "#/components/schemas/LegacyEvaluationCreateResponse"
                 }
               }
             },
             "description" : "OK"
-          },
-          "409" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description" : "29001 EVALUATION_ALREADY_EXISTS"
           }
         },
+        "security" : [
+          {
+            "legacyApiKey" : [
+
+            ],
+            "legacyToken" : [
+
+            ]
+          }
+        ],
         "tags" : [
-          "evaluation-controller"
+          "v-1-compat-ev-controller"
         ]
       }
     },
@@ -1538,25 +1716,35 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/TagGroupDto"
+                  "$ref" : "#/components/schemas/LegacyEvTagGroupDto"
                 }
               }
             },
             "description" : "OK"
           }
         },
+        "security" : [
+          {
+            "legacyApiKey" : [
+
+            ],
+            "legacyToken" : [
+
+            ]
+          }
+        ],
         "tags" : [
-          "tag-controller"
+          "v-1-compat-ev-controller"
         ]
       }
     },
-    "/v1/tags/main/{id}/evaluations" : {
+    "/v1/tags/main/{tagId}/evaluations" : {
       "get" : {
         "operationId" : "getMainTagEvaluations",
         "parameters" : [
           {
             "in" : "path",
-            "name" : "id",
+            "name" : "tagId",
             "required" : true,
             "schema" : {
               "format" : "int64",
@@ -1577,15 +1765,25 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/CursorPaginationResponseEvaluationWithLectureResponse"
+                  "$ref" : "#/components/schemas/LegacyEvCursorPageLegacyEvaluationWithLectureDto"
                 }
               }
             },
             "description" : "OK"
           }
         },
+        "security" : [
+          {
+            "legacyApiKey" : [
+
+            ],
+            "legacyToken" : [
+
+            ]
+          }
+        ],
         "tags" : [
-          "evaluation-controller"
+          "v-1-compat-ev-controller"
         ]
       }
     },
@@ -1597,21 +1795,31 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/SearchTagResponse"
+                  "$ref" : "#/components/schemas/LegacySearchTagGroupsResponse"
                 }
               }
             },
             "description" : "OK"
           }
         },
+        "security" : [
+          {
+            "legacyApiKey" : [
+
+            ],
+            "legacyToken" : [
+
+            ]
+          }
+        ],
         "tags" : [
-          "tag-controller"
+          "v-1-compat-course-search-controller"
         ]
       }
     },
     "/v1/users/me/lectures/latest" : {
       "get" : {
-        "operationId" : "getLecturesTakenByCurrentUser",
+        "operationId" : "getMyLatestLectures",
         "parameters" : [
           {
             "in" : "query",
@@ -1627,51 +1835,27 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ListResponseLectureTakenByUserResponse"
+                  "$ref" : "#/components/schemas/LegacyTakenLecturesResponse"
                 }
               }
             },
             "description" : "OK"
           }
         },
-        "tags" : [
-          "lecture-controller"
-        ]
-      },
-      "post" : {
-        "operationId" : "getLecturesTakenByCurrentUser_1",
-        "parameters" : [
+        "security" : [
           {
-            "in" : "query",
-            "name" : "filter",
-            "required" : false,
-            "schema" : {
-              "type" : "string"
-            }
+            "legacyApiKey" : [
+
+            ],
+            "legacyToken" : [
+
+            ]
           }
         ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ListResponseLectureTakenByUserResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
         "tags" : [
-          "lecture-controller"
+          "v-1-compat-taken-lecture-controller"
         ]
       }
     }
-  },
-  "servers" : [
-    {
-      "description" : "Generated server url",
-      "url" : "https://snutt-ev-api-dev.wafflestudio.com"
-    }
-  ]
+  }
 }

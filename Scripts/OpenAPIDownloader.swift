@@ -29,8 +29,10 @@ enum Configuration: String, CaseIterable {
         return OpenAPISpec(kind: .main, remoteURL: remoteURL, jsonFileName: jsonFileName)
     }
 
+    /// EV endpoints are served by the main server under `/v1/ev-service/v1` and documented in its `v1compat` group.
+    /// Production has not moved to the new server yet, so both configurations read the dev spec.
     private var evSpec: OpenAPISpec {
-        let remoteURL = URL(string: "https://snutt-ev-api-dev.wafflestudio.com/v3/api-docs")!
+        let remoteURL = URL(string: "https://snutt-api-dev.wafflestudio.com/v3/api-docs/v1compat")!
         let jsonFileName: String = {
             switch self {
             case .dev:
@@ -109,12 +111,9 @@ struct OpenAPIDownloader: Sendable {
                 value: ["type": "object", "additionalProperties": true]
             )
         case .ev:
-            validatedObject.fixEvLectureSummaryParameterSchemaIfNeeded()
-            validatedObject.replaceWildcardJsonContentTypesRecursively()
-            validatedObject.convertSchemaPropertyNamesToSnakeCase()
-            validatedObject.addEvaluationCountToLectureSummariesIfNeeded()
-            validatedObject.flattenEvLectureSearchParametersIfNeeded()
-            validatedObject.relaxEvClassificationEnums()
+            validatedObject.keepOnlyEvServicePaths()
+            validatedObject.removeClientHeaderParametersRecursively()
+            validatedObject.removeUnreferencedSchemas()
         }
         validatedObject.transformJsonEnumTypesRecursively()
         return validatedObject
@@ -183,132 +182,66 @@ struct OpenAPIDownloader: Sendable {
 }
 
 extension Dictionary where Key == String, Value == Any {
-    mutating func fixEvLectureSummaryParameterSchemaIfNeeded() {
-        guard var paths = self["paths"] as? [String: Any],
-            var lectureSummary = paths["/v1/lectures/snutt-summary"] as? [String: Any],
-            var get = lectureSummary["get"] as? [String: Any],
-            var parameters = get["parameters"] as? [[String: Any]]
-        else {
-            return
-        }
-
-        for index in parameters.indices {
-            guard let name = parameters[index]["name"] as? String, name == "snuttId" else {
-                continue
+    /// The `v1compat` group documents every legacy endpoint. Keep only the EV ones and drop their
+    /// `/v1/ev-service` prefix, which the client's server URL already carries.
+    mutating func keepOnlyEvServicePaths() {
+        let servicePrefix = "/v1/ev-service"
+        guard let paths = self["paths"] as? [String: Any] else { return }
+        self["paths"] = Dictionary(
+            uniqueKeysWithValues: paths.compactMap { path, item in
+                path.hasPrefix(servicePrefix + "/v1/") ? (String(path.dropFirst(servicePrefix.count)), item) : nil
             }
-            let hasSchema = parameters[index]["schema"] != nil
-            let hasContent = parameters[index]["content"] != nil
-            if !hasSchema && !hasContent {
-                parameters[index]["schema"] = ["type": "string"]
-            }
-        }
-
-        get["parameters"] = parameters
-        lectureSummary["get"] = get
-        paths["/v1/lectures/snutt-summary"] = lectureSummary
-        self["paths"] = paths
+        )
+        removeValue(forKey: "servers")
     }
 
-    /// The EV server serializes JSON with Jackson's snake_case naming strategy, which springdoc does not reflect.
-    mutating func convertSchemaPropertyNamesToSnakeCase() {
-        guard var components = self["components"] as? [String: Any],
-            var schemas = components["schemas"] as? [String: Any]
-        else {
-            return
-        }
-        for (name, value) in schemas {
-            guard var schema = value as? [String: Any] else { continue }
-            if let properties = schema["properties"] as? [String: Any] {
-                schema["properties"] = Dictionary(
-                    uniqueKeysWithValues: properties.map { ($0.key.snakeCased, $0.value) }
-                )
-            }
-            if let required = schema["required"] as? [String] {
-                schema["required"] = required.map(\.snakeCased)
-            }
-            schemas[name] = schema
-        }
-        components["schemas"] = schemas
-        self["components"] = components
-    }
-
-    /// The EV server returns `evaluation_count` in lecture summaries, but the spec omits it.
-    mutating func addEvaluationCountToLectureSummariesIfNeeded() {
-        for schemaName in ["LectureEvaluationSimpleSummary", "LectureEvaluationSummary"] {
-            updateValueRecursively(
-                keyPath: "components.schemas.\(schemaName).properties.evaluation_count",
-                value: ["type": "integer", "format": "int64"]
-            )
-        }
-    }
-
-    /// Lecture classifications are free-form on the server (e.g. an empty string), so a closed enum fails decoding.
-    mutating func relaxEvClassificationEnums() {
-        guard var components = self["components"] as? [String: Any],
-            var schemas = components["schemas"] as? [String: Any]
-        else {
-            return
-        }
-        for (name, value) in schemas {
-            guard var schema = value as? [String: Any],
-                var properties = schema["properties"] as? [String: Any],
-                var classification = properties["classification"] as? [String: Any]
-            else { continue }
-            classification.removeValue(forKey: "enum")
-            properties["classification"] = classification
-            schema["properties"] = properties
-            schemas[name] = schema
-        }
-        components["schemas"] = schemas
-        self["components"] = components
-    }
-
-    /// `GET /v1/lectures` binds its query parameters into a `SearchLectureRequest` object, which the generator
-    /// cannot encode because the object contains an array. Expose the fields as top-level query parameters instead.
-    mutating func flattenEvLectureSearchParametersIfNeeded() {
-        guard var paths = self["paths"] as? [String: Any],
-            var lectures = paths["/v1/lectures"] as? [String: Any],
-            var get = lectures["get"] as? [String: Any],
-            let parameters = get["parameters"] as? [[String: Any]],
-            parameters.contains(where: { $0["name"] as? String == "params" })
-        else {
-            return
-        }
-        get["parameters"] = [
-            ["name": "query", "in": "query", "required": true, "schema": ["type": "string"]],
-            ["name": "page", "in": "query", "required": true, "schema": ["type": "integer", "format": "int32"]],
-            [
-                "name": "tags", "in": "query", "required": false, "explode": true, "style": "form",
-                "schema": ["type": "array", "items": ["type": "integer", "format": "int64"]],
-            ],
-        ]
-        lectures["get"] = get
-        paths["/v1/lectures"] = lectures
-        self["paths"] = paths
-    }
-
-    mutating func replaceWildcardJsonContentTypesRecursively() {
+    /// Client info headers (`x-os-type`, `x-app-version`, …) are sent by `AuthenticationMiddleware` on every request.
+    mutating func removeClientHeaderParametersRecursively() {
         for key in keys {
             if var nestedDict = self[key] as? [String: Any] {
-                nestedDict.replaceWildcardJsonContentTypesRecursively()
+                nestedDict.removeClientHeaderParametersRecursively()
                 self[key] = nestedDict
-            } else if var nestedArray = self[key] as? [[String: Any]] {
-                for index in nestedArray.indices {
-                    nestedArray[index].replaceWildcardJsonContentTypesRecursively()
-                }
-                self[key] = nestedArray
             }
         }
-        guard var content = self["content"] as? [String: Any],
-            let wildcardContent = content["*/*"] as? [String: Any],
-            wildcardContent["schema"] != nil,
-            content["application/json"] == nil
-        else {
-            return
+        guard let parameters = self["parameters"] as? [[String: Any]] else { return }
+        let remaining = parameters.filter { parameter in
+            !(parameter["in"] as? String == "header" && (parameter["name"] as? String)?.hasPrefix("x-") == true)
         }
-        content["application/json"] = wildcardContent
-        content.removeValue(forKey: "*/*")
-        self["content"] = content
+        if remaining.isEmpty {
+            removeValue(forKey: "parameters")
+        } else {
+            self["parameters"] = remaining
+        }
+    }
+
+    /// Drops schemas that no remaining path reaches, so only EV types are generated.
+    mutating func removeUnreferencedSchemas() {
+        guard var components = self["components"] as? [String: Any],
+            let schemas = components["schemas"] as? [String: Any]
+        else { return }
+        let schemaPrefix = "#/components/schemas/"
+        var reachable = Set<String>()
+        var pending = Self.schemaReferences(in: self["paths"] as Any, prefix: schemaPrefix)
+        while let name = pending.popLast() {
+            guard reachable.insert(name).inserted, let schema = schemas[name] else { continue }
+            pending.append(contentsOf: Self.schemaReferences(in: schema, prefix: schemaPrefix))
+        }
+        components["schemas"] = schemas.filter { reachable.contains($0.key) }
+        self["components"] = components
+    }
+
+    private static func schemaReferences(in value: Any, prefix: String) -> [String] {
+        if let dictionary = value as? [String: Any] {
+            var references = dictionary.values.flatMap { schemaReferences(in: $0, prefix: prefix) }
+            if let reference = dictionary["$ref"] as? String, reference.hasPrefix(prefix) {
+                references.append(String(reference.dropFirst(prefix.count)))
+            }
+            return references
+        }
+        if let array = value as? [Any] {
+            return array.flatMap { schemaReferences(in: $0, prefix: prefix) }
+        }
+        return []
     }
 
     mutating func transformJsonEnumTypesRecursively() {
@@ -353,18 +286,6 @@ extension Dictionary where Key == String, Value == Any {
             }
             nestedDict.updateValueRecursiveHelper(at: remainingKeys, value: value)
             self[firstKey] = nestedDict
-        }
-    }
-}
-
-extension String {
-    fileprivate var snakeCased: String {
-        reduce(into: "") { result, character in
-            if character.isUppercase {
-                result += "_" + character.lowercased()
-            } else {
-                result.append(character)
-            }
         }
     }
 }
