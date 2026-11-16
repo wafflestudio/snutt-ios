@@ -5,7 +5,6 @@
 //  Copyright © 2026 wafflestudio.com. All rights reserved.
 //
 
-import AnalyticsInterface
 import Dependencies
 import Observation
 
@@ -22,10 +21,10 @@ final class EvaluationSeeAllViewModel {
     @Dependency(\.evaluationRepository) private var repository
 
     @ObservationIgnored
-    @Dependency(\.analyticsLogger) private var analyticsLogger
+    private let likeToggle = EvaluationLikeToggle()
 
     @ObservationIgnored
-    private var isLoadingMore = false
+    private let pageLoader = EvaluationPageLoader()
 
     init(initialSort: EvaluationSort, availableSorts: [EvaluationSort]) {
         self.selectedSort = initialSort
@@ -60,38 +59,24 @@ final class EvaluationSeeAllViewModel {
         }
     }
 
-    /// Pagination is driven by scrolling, so failures stay silent and the next scroll retries.
     func loadMoreIfNeeded(after item: EvaluationWithLecture) async {
-        guard case .loaded(let content) = feedState,
-            let cursor = content.nextCursor,
-            content.items.suffix(5).contains(where: { $0.id == item.id }),
-            !isLoadingMore
-        else { return }
-
-        isLoadingMore = true
-        defer { isLoadingMore = false }
-
-        let sort = selectedSort
-        guard let page = try? await repository.fetchEvaluations(sort: sort, cursor: cursor),
-            selectedSort == sort,
+        guard case .loaded(let content) = feedState else { return }
+        // The feed on screen pages with its own sort, which lags the selected one while a new sort loads.
+        let sort = feedSort
+        let loaded = await pageLoader.nextPage(after: item.id, of: content) { cursor in
+            try await repository.fetchEvaluations(sort: sort, cursor: cursor)
+        }
+        guard let loaded,
+            feedSort == sort,
             case .loaded(let currentContent) = feedState,
-            currentContent.nextCursor == cursor
+            currentContent.nextCursor == loaded.cursor
         else { return }
-        feedState = .loaded(currentContent.appending(page))
+        feedState = .loaded(currentContent.appending(loaded.page))
     }
 
     func toggleLike(_ evaluation: LectureEvaluation) async throws {
-        let toggledLike = evaluation.like.toggled()
-        updateEvaluation(evaluation.id) { $0.like = toggledLike }
-        do {
-            let serverLike = try await repository.setLiked(toggledLike.isLiked, evaluationID: evaluation.id)
-            updateEvaluation(evaluation.id) { $0.like = serverLike }
-            analyticsLogger.logEvent(
-                AnalyticsAction.likeReview(evaluationID: evaluation.id, isLiked: toggledLike.isLiked)
-            )
-        } catch {
-            updateEvaluation(evaluation.id) { $0.like = evaluation.like }
-            throw error
+        try await likeToggle.toggle(evaluation) { id, like in
+            updateEvaluation(id) { $0.like = like }
         }
     }
 

@@ -34,7 +34,10 @@ final class EvaluationLectureDetailViewModel {
     @Dependency(\.analyticsLogger) private var analyticsLogger
 
     @ObservationIgnored
-    private var isLoadingMore = false
+    private let likeToggle = EvaluationLikeToggle()
+
+    @ObservationIgnored
+    private let pageLoader = EvaluationPageLoader()
 
     init(lectureID: EvaluationLectureID, highlightedEvaluationID: EvaluationID? = nil) {
         self.lectureID = lectureID
@@ -79,40 +82,24 @@ final class EvaluationLectureDetailViewModel {
         }
     }
 
-    /// Pagination is driven by scrolling, so failures stay silent and the next scroll retries.
     func loadMoreIfNeeded(after evaluation: LectureEvaluation) async {
-        guard case .loaded(let content) = contentState,
-            let cursor = content.evaluations.nextCursor,
-            content.evaluations.items.suffix(5).contains(where: { $0.id == evaluation.id }),
-            !isLoadingMore
-        else { return }
-
-        isLoadingMore = true
-        defer { isLoadingMore = false }
-
+        guard case .loaded(let content) = contentState else { return }
         let sort = content.sort
-        guard
-            let page = try? await repository.fetchLectureEvaluations(lectureID: lectureID, sort: sort, cursor: cursor),
+        let loaded = await pageLoader.nextPage(after: evaluation.id, of: content.evaluations) { cursor in
+            try await repository.fetchLectureEvaluations(lectureID: lectureID, sort: sort, cursor: cursor)
+        }
+        guard let loaded,
             case .loaded(var currentContent) = contentState,
             currentContent.sort == sort,
-            currentContent.evaluations.nextCursor == cursor
+            currentContent.evaluations.nextCursor == loaded.cursor
         else { return }
-        currentContent.evaluations = currentContent.evaluations.appending(page)
+        currentContent.evaluations = currentContent.evaluations.appending(loaded.page)
         contentState = .loaded(currentContent)
     }
 
     func toggleLike(_ evaluation: LectureEvaluation) async throws {
-        let toggledLike = evaluation.like.toggled()
-        updateEvaluation(evaluation.id) { $0.like = toggledLike }
-        do {
-            let serverLike = try await repository.setLiked(toggledLike.isLiked, evaluationID: evaluation.id)
-            updateEvaluation(evaluation.id) { $0.like = serverLike }
-            analyticsLogger.logEvent(
-                AnalyticsAction.likeReview(evaluationID: evaluation.id, isLiked: toggledLike.isLiked)
-            )
-        } catch {
-            updateEvaluation(evaluation.id) { $0.like = evaluation.like }
-            throw error
+        try await likeToggle.toggle(evaluation) { id, like in
+            updateEvaluation(id) { $0.like = like }
         }
     }
 

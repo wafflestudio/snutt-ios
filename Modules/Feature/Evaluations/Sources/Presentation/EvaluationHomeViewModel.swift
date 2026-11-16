@@ -22,6 +22,9 @@ final class EvaluationHomeViewModel {
     @ObservationIgnored
     @Dependency(\.analyticsLogger) private var analyticsLogger
 
+    @ObservationIgnored
+    private let likeToggle = EvaluationLikeToggle()
+
     private var useCase: EvaluationHomeUseCase {
         EvaluationHomeUseCase(repository: repository)
     }
@@ -78,17 +81,8 @@ final class EvaluationHomeViewModel {
     }
 
     func toggleLike(_ evaluation: LectureEvaluation) async throws {
-        let toggledLike = evaluation.like.toggled()
-        updateEvaluation(evaluation.id) { $0.like = toggledLike }
-        do {
-            let serverLike = try await repository.setLiked(toggledLike.isLiked, evaluationID: evaluation.id)
-            updateEvaluation(evaluation.id) { $0.like = serverLike }
-            analyticsLogger.logEvent(
-                AnalyticsAction.likeReview(evaluationID: evaluation.id, isLiked: toggledLike.isLiked)
-            )
-        } catch {
-            updateEvaluation(evaluation.id) { $0.like = evaluation.like }
-            throw error
+        try await likeToggle.toggle(evaluation) { id, like in
+            updateEvaluation(id) { $0.like = like }
         }
     }
 
