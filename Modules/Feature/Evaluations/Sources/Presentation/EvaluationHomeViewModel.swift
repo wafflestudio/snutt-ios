@@ -44,9 +44,9 @@ final class EvaluationHomeViewModel {
     }
 
     /// Reloads the feed and taken lectures in place, keeping the selected sort, to pick up
-    /// evaluations written, deleted, or liked on pushed screens.
+    /// evaluations written, deleted, or liked on pushed screens. Loads the home when it isn't shown yet.
     func refresh() async throws {
-        guard case .loaded(let content) = homeState else { return }
+        guard case .loaded(let content) = homeState else { return try await load() }
         let sort = content.selectedSort
         async let page = repository.fetchEvaluations(sort: sort, cursor: nil)
         async let groups = useCase.loadTakenLectureGroups()

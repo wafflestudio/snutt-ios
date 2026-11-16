@@ -105,7 +105,7 @@ import TimetableInterface
 
         #expect(home.selectedSort.kind == .recommended)
         #expect(home.availableSorts.map(\.kind) == [.recommended, .latest])
-        #expect(home.mainFeed == repository.feeds[.recommended])
+        #expect(home.mainFeed == repository.feeds.value[.recommended])
         #expect(
             home.takenLectureGroups.map(\.quarter) == [
                 Quarter(year: 2025, semester: .second), Quarter(year: 2025, semester: .first),
@@ -142,7 +142,7 @@ import TimetableInterface
         try await viewModel.selectSort(latestSort)
 
         #expect(viewModel.homeState.value?.selectedSort == latestSort)
-        #expect(viewModel.homeState.value?.mainFeed == repository.feeds[.latest])
+        #expect(viewModel.homeState.value?.mainFeed == repository.feeds.value[.latest])
     }
 
     @Test func selectSortRollsBackOnFailure() async throws {
@@ -208,10 +208,29 @@ import TimetableInterface
         let latestSort = try #require(viewModel.homeState.value?.availableSorts.last)
         try await viewModel.selectSort(latestSort)
 
+        repository.feeds.withValue { $0[.latest] = [.stub(id: 9)] }
+
         try await viewModel.refresh()
 
         #expect(viewModel.homeState.value?.selectedSort == latestSort)
-        #expect(viewModel.homeState.value?.mainFeed == repository.feeds[.latest])
+        #expect(viewModel.homeState.value?.mainFeed.map(\.id) == [9])
+    }
+
+    @Test func refreshLoadsTheHomeWhenNothingIsShownYet() async throws {
+        let repository = StubEvaluationRepository()
+        repository.failingSortKinds.setValue([.recommended])
+        let viewModel = withDependencies {
+            $0.evaluationRepository = repository
+        } operation: {
+            EvaluationHomeViewModel()
+        }
+        try? await viewModel.load()
+        #expect(viewModel.homeState.isFailed)
+        repository.failingSortKinds.setValue([])
+
+        try await viewModel.refresh()
+
+        #expect(viewModel.homeState.value?.selectedSort.kind == .recommended)
     }
 
     @Test func failedFirstLoadOffersRetryThatRecovers() async throws {
@@ -696,7 +715,7 @@ private struct LikeRequest: Equatable {
 
 private final class StubEvaluationRepository: EvaluationRepository, @unchecked Sendable {
     let sorts: [EvaluationSort]
-    let feeds: [EvaluationSort.Kind: [EvaluationWithLecture]]
+    let feeds: LockIsolated<[EvaluationSort.Kind: [EvaluationWithLecture]]>
     let takenLectures: [TakenLecture]
     let averageRatings: [EvaluationLectureID: Double]
     let lectureEvaluations: [EvaluationSort.Kind: [LectureEvaluation]]
@@ -714,10 +733,10 @@ private final class StubEvaluationRepository: EvaluationRepository, @unchecked S
         myEvaluationFeed: [EvaluationWithLecture] = []
     ) {
         self.sorts = sorts
-        self.feeds = [
+        self.feeds = LockIsolated([
             .recommended: [.stub(id: 1), .stub(id: 2)],
             .latest: [.stub(id: 3)],
-        ]
+        ])
         self.takenLectures = takenLectures
         self.averageRatings = averageRatings
         self.lectureEvaluations = [
@@ -731,7 +750,7 @@ private final class StubEvaluationRepository: EvaluationRepository, @unchecked S
 
     func fetchEvaluations(sort: EvaluationSort, cursor: String?) async throws -> CursorPage<EvaluationWithLecture> {
         if failingSortKinds.value.contains(sort.kind) { throw StubError() }
-        return CursorPage(items: feeds[sort.kind] ?? [], nextCursor: nil)
+        return CursorPage(items: feeds.value[sort.kind] ?? [], nextCursor: nil)
     }
 
     func fetchTakenLectures() async throws -> [TakenLecture] { takenLectures }

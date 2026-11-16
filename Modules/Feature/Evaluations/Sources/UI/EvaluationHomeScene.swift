@@ -145,7 +145,7 @@ public struct EvaluationHomeScene: View {
         .withResponsiveTouch()
         .refreshable {
             await errorAlertHandler.withAlert {
-                try await viewModel.load()
+                try await viewModel.refresh()
             }
         }
         .animation(.defaultSpring, value: viewModel.homeState.value == nil)
