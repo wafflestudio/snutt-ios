@@ -33,6 +33,34 @@ import TimetableInterface
         #expect(draft.meetsMinimumContentLength)
     }
 
+    @Test func draftRejectsRatingsTheServerWouldRefuse() {
+        var draft = EvaluationDraft()
+        draft.semesterLectureID = 10
+        draft.rating = 0.5
+        draft.scores = [.gradeSatisfaction: 3, .teachingSkill: 4, .gains: 5, .lifeBalance: 1]
+        draft.content = String(repeating: "가", count: EvaluationDraft.minimumContentLength)
+        #expect(draft.submission == nil)
+
+        draft.rating = 1
+        #expect(draft.submission != nil)
+
+        draft.scores[.gains] = 0.5
+        #expect(draft.submission == nil)
+    }
+
+    @Test func submissionNeedsTheMinimumLengthAndTrimsContent() {
+        var draft = EvaluationDraft()
+        draft.semesterLectureID = 10
+        draft.rating = 4
+        draft.scores = [.gradeSatisfaction: 3, .teachingSkill: 4, .gains: 5, .lifeBalance: 1]
+        let content = String(repeating: "가", count: EvaluationDraft.minimumContentLength)
+        draft.content = String(content.dropLast()) + "   "
+        #expect(draft.submission == nil)
+
+        draft.content = "  " + content + "\n"
+        #expect(draft.submission?.content == content)
+    }
+
     @Test func likeToggleAdjustsCount() {
         let like = EvaluationLike(count: 3, isLiked: false)
         #expect(like.toggled() == EvaluationLike(count: 4, isLiked: true))

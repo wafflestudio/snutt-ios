@@ -10,6 +10,8 @@ import Foundation
 /// The in-progress state of the evaluation form.
 struct EvaluationDraft: Equatable, Sendable {
     static let minimumContentLength = 20
+    /// The ratings the server accepts, for the overall rating and each criterion.
+    static let ratingRange = 1.0...5.0
 
     var semesterLectureID: SemesterLectureID?
     var rating: Double?
@@ -25,10 +27,6 @@ struct EvaluationDraft: Equatable, Sendable {
             self.scores = Dictionary(uniqueKeysWithValues: EvaluationCriterion.allCases.map { ($0, scores[$0]) })
         }
         content = evaluation.content
-    }
-
-    var contentLength: Int {
-        Self.contentLength(of: content)
     }
 
     var meetsMinimumContentLength: Bool {
@@ -52,6 +50,7 @@ struct EvaluationDraft: Equatable, Sendable {
             let teachingSkill = scores[.teachingSkill],
             let gains = scores[.gains],
             let lifeBalance = scores[.lifeBalance],
+            [rating, gradeSatisfaction, teachingSkill, gains, lifeBalance].allSatisfy(Self.ratingRange.contains),
             meetsMinimumContentLength
         else { return nil }
         return EvaluationSubmission(

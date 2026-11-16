@@ -9,12 +9,14 @@ import SwiftUI
 import UIKit
 
 /// Five stars that set a rating in half-star steps by tapping or dragging, adjustable with VoiceOver.
+///
+/// The lowest rating is one full star, so the left half of the first star picks one star too.
 struct EvaluationStarRatingInput: View {
     @Binding var rating: Double?
     let accessibilityLabel: String
     var starSize: CGFloat = 28
 
-    private static let range = 0.5...5.0
+    private static let range = EvaluationDraft.ratingRange
     private static let step = 0.5
 
     @ScaledMetric private var spacing = 6.0
@@ -53,7 +55,7 @@ struct EvaluationStarRatingInput: View {
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment:
-                rating = min(Self.range.upperBound, (rating ?? 0) + Self.step)
+                rating = min(Self.range.upperBound, rating.map { $0 + Self.step } ?? Self.range.lowerBound)
             case .decrement:
                 // Nothing to lower before a rating is picked.
                 guard let rating else { return }
