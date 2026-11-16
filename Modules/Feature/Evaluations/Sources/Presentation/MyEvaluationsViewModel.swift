@@ -32,17 +32,15 @@ final class MyEvaluationsViewModel {
     @ObservationIgnored
     private var isLoadingMore = false
 
-    /// Sections in the order the server returns evaluations, which is most recent first.
+    /// Sections by semester, most recent first.
+    ///
+    /// The server returns evaluations in the order they were written, which need not follow their semesters:
+    /// an evaluation written late for an old semester comes first. Each section keeps that order within itself.
     var sections: [Section]? {
         guard case .loaded(let content) = evaluationsState else { return nil }
-        return content.items.reduce(into: []) { sections, item in
-            let quarter = item.evaluation.quarter
-            if sections.last?.quarter == quarter {
-                sections[sections.count - 1].items.append(item)
-            } else {
-                sections.append(Section(quarter: quarter, items: [item]))
-            }
-        }
+        return Dictionary(grouping: content.items, by: \.evaluation.quarter)
+            .map { Section(quarter: $0.key, items: $0.value) }
+            .sorted { $0.quarter > $1.quarter }
     }
 
     func load() async throws {
