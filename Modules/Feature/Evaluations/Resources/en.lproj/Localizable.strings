@@ -20,8 +20,8 @@
 */
 
 /* Add your translations below */
+/* Strings that count something take their singular and plural forms from Localizable.stringsdict. */
 
-"hello_world" = "Hello, world!";
 
 /* Home */
 "home.title" = "Reviews";

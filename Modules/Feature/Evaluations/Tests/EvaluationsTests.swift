@@ -61,6 +61,25 @@ import TimetableInterface
         #expect(draft.submission?.content == content)
     }
 
+    @Test func englishCountsUseSingularAndPluralForms() throws {
+        let path = try #require(EvaluationsResources.bundle.path(forResource: "en", ofType: "lproj"))
+        let english = try #require(Bundle(path: path))
+        // The plural form follows the locale the string is formatted in, which is English when the app is.
+        func text(_ key: String, _ count: Int) -> String {
+            String(
+                format: english.localizedString(forKey: key, value: nil, table: nil),
+                locale: Locale(identifier: "en"),
+                count
+            )
+        }
+
+        #expect(text("lecture.credit", 1) == "1 credit")
+        #expect(text("lecture.credit", 3) == "3 credits")
+        #expect(text("rating.evaluationCount.accessibility", 1) == "1 review")
+        #expect(text("filter.active.accessibility", 2) == "2 filters applied")
+        #expect(text("edit.likeResetNotice", 1) == "Editing this review resets its 1 like.")
+    }
+
     @Test func likeToggleAdjustsCount() {
         let like = EvaluationLike(count: 3, isLiked: false)
         #expect(like.toggled() == EvaluationLike(count: 4, isLiked: true))
