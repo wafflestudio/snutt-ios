@@ -1,7 +1,6 @@
 import Foundation
-import os
 
-enum Configuration: String, CaseIterable {
+enum Configuration: String {
     case dev
     case prod
 
@@ -67,23 +66,22 @@ struct OpenAPIDownloader: Sendable {
             .appending(path: spec.jsonFileName, directoryHint: .notDirectory)
     }
 
+    /// Downloads a spec that isn't in the repository yet. A spec that is already there is the source of truth
+    /// for code generation and is left untouched: delete the file to fetch the server's current spec.
     private func downloadOpenAPISpec(for configuration: Configuration, spec: OpenAPISpec) async throws {
         let fileURL = openAPISpecPath(for: spec)
-        let specURL = spec.remoteURL
-        let rawData: Data
-        if fileManager.fileExists(atPath: fileURL.path) {
-            print(
-                "🔄 OpenAPI spec [\(spec.kind.rawValue)] for \(configuration.rawValue) already exists. "
-                    + "Revalidating..."
-            )
-            rawData = try Data(contentsOf: fileURL)
-        } else {
-            try fileManager.createDirectory(
-                at: fileURL.deletingLastPathComponent(),
-                withIntermediateDirectories: true
-            )
-            let (downloadedData, _) = try await URLSession.shared.data(from: specURL)
-            rawData = downloadedData
+        let label = "[\(spec.kind.rawValue)] for \(configuration.rawValue)"
+        guard !fileManager.fileExists(atPath: fileURL.path) else {
+            print("📄 OpenAPI spec \(label) already exists. Delete \(fileURL.lastPathComponent) to download it again.")
+            return
+        }
+        try fileManager.createDirectory(
+            at: fileURL.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        let (rawData, response) = try await URLSession.shared.data(from: spec.remoteURL)
+        guard let statusCode = (response as? HTTPURLResponse)?.statusCode, statusCode == 200 else {
+            throw DownloadError("\(spec.remoteURL) did not return a spec: \(response)")
         }
         let specString = String(data: rawData, encoding: .utf8)?
             .replacingOccurrences(of: "\"400 (1)\"", with: "\"400\"")
@@ -91,15 +89,19 @@ struct OpenAPIDownloader: Sendable {
         guard let specString else { throw DownloadError("Failed to process OpenAPI spec") }
         guard let processedData = specString.data(using: .utf8)
         else { throw DownloadError("Failed to convert OpenAPI spec to data") }
-        let jsonObject =
-            try JSONSerialization.jsonObject(with: processedData, options: []) as! [String: Any]
+        guard let jsonObject = try JSONSerialization.jsonObject(with: processedData) as? [String: Any] else {
+            throw DownloadError("\(spec.remoteURL) did not return a JSON object")
+        }
         let validatedJsonObject = validated(jsonObject: jsonObject, specKind: spec.kind)
+        guard let paths = validatedJsonObject["paths"] as? [String: Any], !paths.isEmpty else {
+            throw DownloadError("OpenAPI spec \(label) has no paths")
+        }
         let prettyPrintedData = try JSONSerialization.data(
             withJSONObject: validatedJsonObject,
             options: [.prettyPrinted, .withoutEscapingSlashes, .sortedKeys]
         )
         try prettyPrintedData.write(to: fileURL, options: .atomic)
-        print("✅ OpenAPI spec [\(spec.kind.rawValue)] for \(configuration.rawValue) downloaded successfully.")
+        print("✅ OpenAPI spec \(label) downloaded successfully.")
     }
 
     private func validated(jsonObject: [String: Any], specKind: OpenAPISpecKind) -> [String: Any] {
@@ -117,21 +119,6 @@ struct OpenAPIDownloader: Sendable {
         }
         validatedObject.transformJsonEnumTypesRecursively()
         return validatedObject
-    }
-
-    private func downloadAll() async throws {
-        let configurations: [Configuration] = [.dev, .prod]
-        print("🚀 Starting OpenAPI spec download process...")
-        try await withThrowingTaskGroup(of: Void.self) { group in
-            for configuration in configurations {
-                for spec in configuration.specs {
-                    group.addTask {
-                        try await downloadOpenAPISpec(for: configuration, spec: spec)
-                    }
-                }
-            }
-            try await group.waitForAll()
-        }
     }
 
     func downloadConfiguration(_ configName: String) async throws {
@@ -154,19 +141,18 @@ struct OpenAPIDownloader: Sendable {
     func main() {
         print("")
         let args = CommandLine.arguments
+        guard args.count > 1 else {
+            print("❌ Configuration is required")
+            print("Usage: swift \(args[0]) [dev|prod]")
+            exit(1)
+        }
         let semaphore = DispatchSemaphore(value: 0)
-
         Task {
             do {
-                if args.count > 1 {
-                    let configName = args[1]
-                    try await downloadConfiguration(configName)
-                } else {
-                    print("❌ Configuration is required")
-                    print("Usage: swift \(args[0]) [dev|prod]")
-                }
+                try await downloadConfiguration(args[1])
             } catch {
                 print("❌ Error downloading OpenAPI spec: \(error)")
+                exit(1)
             }
             semaphore.signal()
         }

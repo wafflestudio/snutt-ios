@@ -56,8 +56,8 @@ generate_ev_for_config() {
     local spec_file="OpenAPI/openapi-ev-${config}.json"
 
     if [[ ! -f "$spec_file" ]]; then
-        echo "⚠️  EV OpenAPI spec file not found: $spec_file (skipping)"
-        return 0
+        echo "❌ EV OpenAPI spec file not found: $spec_file"
+        return 1
     fi
 
     echo "🚀 Generating OpenAPI code (ev) for $config..."
