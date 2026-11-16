@@ -11,7 +11,7 @@ import SwiftUI
 /// Lectures the user took in one semester, each with its recent evaluations or a prompt to write the first one.
 struct EvaluationTakenLectureSection: View {
     let group: TakenLectureGroup
-    let onWriteEvaluation: (EvaluationLectureID) -> Void
+    let onWriteEvaluation: (TakenLecture) -> Void
     let onToggleLike: (LectureEvaluation) -> Void
     let onSelectMenuAction: (EvaluationMenuAction) -> Void
 
@@ -22,7 +22,7 @@ struct EvaluationTakenLectureSection: View {
             ForEach(group.lectures) { lecture in
                 TakenLectureCell(
                     lecture: lecture,
-                    onWrite: { onWriteEvaluation(lecture.id) },
+                    onWrite: { onWriteEvaluation(lecture) },
                     onToggleLike: onToggleLike,
                     onSelectMenuAction: onSelectMenuAction
                 )

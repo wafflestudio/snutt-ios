@@ -95,7 +95,7 @@ public struct EvaluationHomeScene: View {
             }
         }
         .sheet(item: $viewModel.writeRequest) { request in
-            EvaluationWriteScene(lectureID: request.lectureID) { evaluationID in
+            EvaluationWriteScene(lectureID: request.lectureID, takenQuarter: request.takenQuarter) { evaluationID in
                 errorAlertHandler.withAlert {
                     try await viewModel.didCreateEvaluation(evaluationID, for: request.lectureID)
                 }
@@ -170,7 +170,12 @@ public struct EvaluationHomeScene: View {
                 }
             },
             openSeeAll: viewModel.openAllEvaluations,
-            writeEvaluation: { viewModel.writeRequest = EvaluationWriteRequest(lectureID: $0) },
+            writeEvaluation: { lecture in
+                viewModel.writeRequest = EvaluationWriteRequest(
+                    lectureID: lecture.id,
+                    takenQuarter: lecture.takenQuarter
+                )
+            },
             selectMenuAction: { menuAction = $0 }
         )
     }
@@ -222,7 +227,7 @@ struct EvaluationHomeFeed: View {
         let selectSort: (EvaluationSort) -> Void
         let toggleLike: (LectureEvaluation) -> Void
         let openSeeAll: () -> Void
-        let writeEvaluation: (EvaluationLectureID) -> Void
+        let writeEvaluation: (TakenLecture) -> Void
         let selectMenuAction: (EvaluationMenuAction) -> Void
 
         static var disabled: Actions {

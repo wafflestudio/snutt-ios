@@ -440,6 +440,31 @@ import TimetableInterface
         #expect(savedID == 42)
         #expect(repository.updateRequests.value == [42])
     }
+
+    @Test func loadSelectsTheSemesterTheLectureWasTakenIn() async throws {
+        let viewModel = withDependencies {
+            $0.evaluationRepository = StubEvaluationRepository()
+        } operation: {
+            EvaluationWriteViewModel(lectureID: 1, takenQuarter: Quarter(year: 2025, semester: .first))
+        }
+
+        try await viewModel.load()
+
+        #expect(viewModel.semesterLectureID == 1)
+        #expect(!viewModel.hasUnsavedChanges)
+    }
+
+    @Test func loadFallsBackWhenTheTakenSemesterIsAlreadyEvaluated() async throws {
+        let viewModel = withDependencies {
+            $0.evaluationRepository = StubEvaluationRepository()
+        } operation: {
+            EvaluationWriteViewModel(lectureID: 1, takenQuarter: Quarter(year: 2026, semester: .first))
+        }
+
+        try await viewModel.load()
+
+        #expect(viewModel.semesterLectureID == 2)
+    }
 }
 
 @MainActor
@@ -744,6 +769,7 @@ private final class StubEvaluationRepository: EvaluationRepository, @unchecked S
             semesterLectures: [
                 SemesterLecture(id: 3, quarter: Quarter(year: 2026, semester: .first), hasMyEvaluation: true),
                 SemesterLecture(id: 2, quarter: Quarter(year: 2025, semester: .second), hasMyEvaluation: false),
+                SemesterLecture(id: 1, quarter: Quarter(year: 2025, semester: .first), hasMyEvaluation: false),
             ]
         )
     }

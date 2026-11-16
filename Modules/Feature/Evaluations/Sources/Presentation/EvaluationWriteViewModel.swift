@@ -8,6 +8,7 @@
 import AnalyticsInterface
 import Dependencies
 import Observation
+import TimetableInterface
 
 @MainActor
 @Observable
@@ -20,6 +21,8 @@ final class EvaluationWriteViewModel {
     let lectureID: EvaluationLectureID
     /// The evaluation being edited, or `nil` when writing a new one.
     let editedEvaluation: LectureEvaluation?
+    /// The semester a new evaluation starts on, when the user is known to have taken the lecture then.
+    private let takenQuarter: Quarter?
     private(set) var targetState: LoadState<EvaluationWriteTarget> = .loading
     private(set) var submissionState: SubmissionState = .editing
     // The form's fields are observed one by one, so typing the review updates only the views that read it.
@@ -36,8 +39,13 @@ final class EvaluationWriteViewModel {
     @ObservationIgnored
     @Dependency(\.analyticsLogger) private var analyticsLogger
 
-    init(lectureID: EvaluationLectureID, editing evaluation: LectureEvaluation? = nil) {
+    init(
+        lectureID: EvaluationLectureID,
+        takenQuarter: Quarter? = nil,
+        editing evaluation: LectureEvaluation? = nil
+    ) {
         self.lectureID = lectureID
+        self.takenQuarter = takenQuarter
         editedEvaluation = evaluation
         let draft = evaluation.map(EvaluationDraft.init(editing:)) ?? EvaluationDraft()
         semesterLectureID = draft.semesterLectureID
@@ -83,7 +91,9 @@ final class EvaluationWriteViewModel {
                 if let editedEvaluation {
                     target.semesterLectures.first { $0.quarter == editedEvaluation.quarter }
                 } else {
-                    target.semesterLectures.first(where: isSelectable)
+                    // The lecture may be offered again after the semester the user took it in.
+                    target.semesterLectures.first { $0.quarter == takenQuarter && isSelectable($0) }
+                        ?? target.semesterLectures.first(where: isSelectable)
                 }
             semesterLectureID = semesterLecture?.id
             initialDraft.semesterLectureID = semesterLecture?.id

@@ -8,6 +8,7 @@
 import SharedUIComponents
 import SwiftUI
 import SwiftUIUtility
+import TimetableInterface
 
 /// The evaluation form for writing or editing, presented modally so it can be confirmed or discarded as a unit.
 ///
@@ -22,10 +23,17 @@ struct EvaluationWriteScene: View {
 
     init(
         lectureID: EvaluationLectureID,
+        takenQuarter: Quarter? = nil,
         editing evaluation: LectureEvaluation? = nil,
         onComplete: @escaping (EvaluationID) -> Void
     ) {
-        _viewModel = State(initialValue: EvaluationWriteViewModel(lectureID: lectureID, editing: evaluation))
+        _viewModel = State(
+            initialValue: EvaluationWriteViewModel(
+                lectureID: lectureID,
+                takenQuarter: takenQuarter,
+                editing: evaluation
+            )
+        )
         self.onComplete = onComplete
     }
 
