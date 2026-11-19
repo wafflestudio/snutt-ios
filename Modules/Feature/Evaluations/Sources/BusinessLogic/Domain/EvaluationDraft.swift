@@ -10,8 +10,12 @@ import Foundation
 /// The in-progress state of the evaluation form.
 struct EvaluationDraft: Equatable, Sendable {
     static let minimumContentLength = 20
-    /// The ratings the server accepts, for the overall rating and each criterion.
+    /// The ratings a user can give, in whole stars, for the overall rating and each criterion.
     static let ratingRange = 1.0...5.0
+
+    static func isValidRating(_ rating: Double) -> Bool {
+        ratingRange.contains(rating) && rating == rating.rounded()
+    }
 
     var semesterLectureID: SemesterLectureID?
     var rating: Double?
@@ -21,12 +25,21 @@ struct EvaluationDraft: Equatable, Sendable {
     init() {}
 
     /// A draft filled in from an existing evaluation. Its semester is resolved once the offered semesters load.
+    ///
+    /// Older evaluations may hold half stars, which can no longer be given. Those ratings start unset,
+    /// so the form asks for them again instead of keeping a value it would refuse to submit.
     init(editing evaluation: LectureEvaluation) {
-        rating = evaluation.rating
+        rating = Self.validRating(evaluation.rating)
         if let scores = evaluation.scores {
-            self.scores = Dictionary(uniqueKeysWithValues: EvaluationCriterion.allCases.map { ($0, scores[$0]) })
+            self.scores = EvaluationCriterion.allCases.reduce(into: [:]) { scoresByCriterion, criterion in
+                scoresByCriterion[criterion] = Self.validRating(scores[criterion])
+            }
         }
         content = evaluation.content
+    }
+
+    private static func validRating(_ rating: Double) -> Double? {
+        isValidRating(rating) ? rating : nil
     }
 
     var meetsMinimumContentLength: Bool {
@@ -50,7 +63,7 @@ struct EvaluationDraft: Equatable, Sendable {
             let teachingSkill = scores[.teachingSkill],
             let gains = scores[.gains],
             let lifeBalance = scores[.lifeBalance],
-            [rating, gradeSatisfaction, teachingSkill, gains, lifeBalance].allSatisfy(Self.ratingRange.contains),
+            [rating, gradeSatisfaction, teachingSkill, gains, lifeBalance].allSatisfy(Self.isValidRating),
             meetsMinimumContentLength
         else { return nil }
         return EvaluationSubmission(

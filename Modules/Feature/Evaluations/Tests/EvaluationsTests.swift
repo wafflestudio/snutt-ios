@@ -16,15 +16,15 @@ import TimetableInterface
         #expect(draft.submission == nil)
 
         draft.semesterLectureID = 10
-        draft.rating = 4.5
+        draft.rating = 4
         draft.scores = [.gradeSatisfaction: 3, .teachingSkill: 4, .gains: 5]
         draft.content = String(repeating: "가", count: EvaluationDraft.minimumContentLength)
         #expect(draft.submission == nil)
 
-        draft.scores[.lifeBalance] = 2.5
+        draft.scores[.lifeBalance] = 2
         let submission = try? #require(draft.submission)
         #expect(submission?.semesterLectureID == 10)
-        #expect(submission?.scores.lifeBalance == 2.5)
+        #expect(submission?.scores.lifeBalance == 2)
     }
 
     @Test func draftCountsContentWithoutSurroundingWhitespace() {
@@ -48,6 +48,27 @@ import TimetableInterface
 
         draft.scores[.gains] = 0.5
         #expect(draft.submission == nil)
+
+        draft.scores[.gains] = 3.5
+        #expect(draft.submission == nil)
+    }
+
+    @Test func editingAsksAgainForHalfStarRatings() {
+        let evaluation = LectureEvaluation(
+            id: 1,
+            lectureID: 1,
+            rating: 4.5,
+            scores: EvaluationScores(gradeSatisfaction: 3, teachingSkill: 4.5, gains: 5, lifeBalance: 2),
+            content: "내용",
+            quarter: Quarter(year: 2025, semester: .first),
+            like: EvaluationLike(count: 0, isLiked: false),
+            permissions: .modify
+        )
+
+        let draft = EvaluationDraft(editing: evaluation)
+
+        #expect(draft.rating == nil)
+        #expect(draft.scores == [.gradeSatisfaction: 3, .gains: 5, .lifeBalance: 2])
     }
 
     @Test func submissionNeedsTheMinimumLengthAndTrimsContent() {
