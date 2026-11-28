@@ -14,9 +14,10 @@ enum EvaluationDesignColor {
     static var accentBackground: Color { accent.opacity(0.08) }
     static var star: Color { Color(red: 1.0, green: 0.76, blue: 0.0) }
     static var emptyStar: Color { Color(uiColor: .systemGray4) }
-    /// The page background: white in light mode, and the design's #222222 in dark mode instead of pure black.
+    /// The page background, matching the timetable and friends tabs' `timetable.background`: white in light mode
+    /// and #181818 in dark mode.
     static var background: Color {
-        Color(UIColor { $0.userInterfaceStyle == .dark ? SharedUIComponentsAsset.neutral5.color : .white })
+        Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0x18 / 255, alpha: 1) : .white })
     }
     /// Section separators and input fields, which sit one step lighter than the background in dark mode.
     static var groupedBackground: Color { SharedUIComponentsAsset.groupBackground.swiftUIColor }
