@@ -227,14 +227,18 @@ let project = Project.app(
                 .target(name: "AuthInterface"),
                 .target(name: "EvaluationsInterface"),
                 .target(name: "SharedAppMetadata"),
+                .target(name: "SwiftUtility"),
                 .target(name: "TimetableInterface"),
                 .external(name: "Dependencies"),
+                .external(name: "DependenciesAdditions"),
                 .external(name: "OpenAPIRuntime"),
                 .external(name: "OpenAPIURLSession"),
                 .external(name: "Tagged"),
             ],
             testDependencies: [
-                .external(name: "Dependencies")
+                .external(name: "ConcurrencyExtras"),
+                .external(name: "Dependencies"),
+                .external(name: "DependenciesAdditions"),
             ]
         ),
         .module(

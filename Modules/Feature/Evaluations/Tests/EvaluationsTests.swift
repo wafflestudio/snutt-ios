@@ -1,5 +1,7 @@
 import AuthInterface
+import Combine
 import Dependencies
+import DependenciesAdditions
 import Foundation
 import Testing
 import TimetableInterface
@@ -150,7 +152,7 @@ import TimetableInterface
 @Suite struct EvaluationHomeViewModelTests {
     @Test func selectSortReplacesFeed() async throws {
         let repository = StubEvaluationRepository()
-        let viewModel = withDependencies {
+        let viewModel = withTestDependencies {
             $0.evaluationRepository = repository
         } operation: {
             EvaluationHomeViewModel()
@@ -166,7 +168,7 @@ import TimetableInterface
 
     @Test func selectSortRollsBackOnFailure() async throws {
         let repository = StubEvaluationRepository()
-        let viewModel = withDependencies {
+        let viewModel = withTestDependencies {
             $0.evaluationRepository = repository
         } operation: {
             EvaluationHomeViewModel()
@@ -183,7 +185,7 @@ import TimetableInterface
 
     @Test func toggleLikeUpdatesOptimisticallyAndRollsBackOnFailure() async throws {
         let repository = StubEvaluationRepository()
-        let viewModel = withDependencies {
+        let viewModel = withTestDependencies {
             $0.evaluationRepository = repository
         } operation: {
             EvaluationHomeViewModel()
@@ -204,7 +206,7 @@ import TimetableInterface
     }
 
     @Test func createdEvaluationOpensHighlightedLectureDetail() async throws {
-        let viewModel = withDependencies {
+        let viewModel = withTestDependencies {
             $0.evaluationRepository = StubEvaluationRepository()
         } operation: {
             EvaluationHomeViewModel()
@@ -218,7 +220,7 @@ import TimetableInterface
 
     @Test func refreshKeepsSelectedSort() async throws {
         let repository = StubEvaluationRepository()
-        let viewModel = withDependencies {
+        let viewModel = withTestDependencies {
             $0.evaluationRepository = repository
         } operation: {
             EvaluationHomeViewModel()
@@ -238,7 +240,7 @@ import TimetableInterface
     @Test func refreshLoadsTheHomeWhenNothingIsShownYet() async throws {
         let repository = StubEvaluationRepository()
         repository.failingSortKinds.setValue([.recommended])
-        let viewModel = withDependencies {
+        let viewModel = withTestDependencies {
             $0.evaluationRepository = repository
         } operation: {
             EvaluationHomeViewModel()
@@ -255,7 +257,7 @@ import TimetableInterface
     @Test func failedFirstLoadOffersRetryThatRecovers() async throws {
         let repository = StubEvaluationRepository()
         repository.failingSortKinds.setValue([.recommended])
-        let viewModel = withDependencies {
+        let viewModel = withTestDependencies {
             $0.evaluationRepository = repository
         } operation: {
             EvaluationHomeViewModel()
@@ -273,7 +275,7 @@ import TimetableInterface
 
     @Test func failedReloadKeepsShownContent() async throws {
         let repository = StubEvaluationRepository()
-        let viewModel = withDependencies {
+        let viewModel = withTestDependencies {
             $0.evaluationRepository = repository
         } operation: {
             EvaluationHomeViewModel()
@@ -292,7 +294,7 @@ import TimetableInterface
 @MainActor
 @Suite struct EvaluationLectureDetailViewModelTests {
     @Test func clearingAnOlderHighlightKeepsTheNewerOne() async throws {
-        let viewModel = withDependencies {
+        let viewModel = withTestDependencies {
             $0.evaluationRepository = StubEvaluationRepository()
         } operation: {
             EvaluationLectureDetailViewModel(lectureID: 1, highlightedEvaluationID: 1)
@@ -308,7 +310,7 @@ import TimetableInterface
 
     @Test func loadIncludesTheUsersOwnEvaluationsInRecommendedOrder() async throws {
         let repository = StubEvaluationRepository()
-        let viewModel = withDependencies {
+        let viewModel = withTestDependencies {
             $0.evaluationRepository = repository
         } operation: {
             EvaluationLectureDetailViewModel(lectureID: 1)
@@ -322,7 +324,7 @@ import TimetableInterface
 
     @Test func selectSortReplacesEvaluationsAndKeepsSortOnReload() async throws {
         let repository = StubEvaluationRepository()
-        let viewModel = withDependencies {
+        let viewModel = withTestDependencies {
             $0.evaluationRepository = repository
         } operation: {
             EvaluationLectureDetailViewModel(lectureID: 1)
@@ -339,7 +341,7 @@ import TimetableInterface
 
     @Test func selectSortRollsBackOnFailure() async throws {
         let repository = StubEvaluationRepository()
-        let viewModel = withDependencies {
+        let viewModel = withTestDependencies {
             $0.evaluationRepository = repository
         } operation: {
             EvaluationLectureDetailViewModel(lectureID: 1)
@@ -356,7 +358,7 @@ import TimetableInterface
 
     @Test func toggleLikeAppliesTheServerLikeState() async throws {
         let repository = StubEvaluationRepository()
-        let viewModel = withDependencies {
+        let viewModel = withTestDependencies {
             $0.evaluationRepository = repository
         } operation: {
             EvaluationLectureDetailViewModel(lectureID: 1)
@@ -370,7 +372,7 @@ import TimetableInterface
     }
 
     @Test func createdEvaluationIsHighlightedOnceReloaded() async throws {
-        let viewModel = withDependencies {
+        let viewModel = withTestDependencies {
             $0.evaluationRepository = StubEvaluationRepository()
         } operation: {
             EvaluationLectureDetailViewModel(lectureID: 1)
@@ -424,7 +426,7 @@ import TimetableInterface
     }
 
     private func makeViewModel(store: StubFilterStore) -> EvaluationSearchViewModel {
-        withDependencies {
+        withTestDependencies {
             $0.evaluationRepository = StubEvaluationRepository()
             $0.evaluationSearchFilterStore = store
         } operation: {
@@ -436,7 +438,7 @@ import TimetableInterface
 @MainActor
 @Suite struct EvaluationWriteViewModelTests {
     @Test func loadSelectsMostRecentWritableSemester() async throws {
-        let viewModel = withDependencies {
+        let viewModel = withTestDependencies {
             $0.evaluationRepository = StubEvaluationRepository()
         } operation: {
             EvaluationWriteViewModel(lectureID: 1)
@@ -460,7 +462,7 @@ import TimetableInterface
             like: EvaluationLike(count: 3, isLiked: false),
             permissions: .modify
         )
-        let viewModel = withDependencies {
+        let viewModel = withTestDependencies {
             $0.evaluationRepository = repository
         } operation: {
             EvaluationWriteViewModel(lectureID: 1, editing: evaluation)
@@ -480,7 +482,7 @@ import TimetableInterface
     }
 
     @Test func loadSelectsTheSemesterTheLectureWasTakenIn() async throws {
-        let viewModel = withDependencies {
+        let viewModel = withTestDependencies {
             $0.evaluationRepository = StubEvaluationRepository()
         } operation: {
             EvaluationWriteViewModel(lectureID: 1, takenQuarter: Quarter(year: 2025, semester: .first))
@@ -493,7 +495,7 @@ import TimetableInterface
     }
 
     @Test func loadFallsBackWhenTheTakenSemesterIsAlreadyEvaluated() async throws {
-        let viewModel = withDependencies {
+        let viewModel = withTestDependencies {
             $0.evaluationRepository = StubEvaluationRepository()
         } operation: {
             EvaluationWriteViewModel(lectureID: 1, takenQuarter: Quarter(year: 2026, semester: .first))
@@ -556,7 +558,7 @@ import TimetableInterface
 @Suite struct MyEvaluationsViewModelTests {
     /// The server orders evaluations by when they were written, so a semester's evaluations can be apart.
     @Test func groupsEvaluationsBySemesterWhateverOrderTheyArriveIn() async throws {
-        let viewModel = withDependencies {
+        let viewModel = withTestDependencies {
             $0.evaluationRepository = StubEvaluationRepository(
                 myEvaluationFeed: [
                     .stub(id: 3, quarter: Quarter(year: 2025, semester: .first)),
@@ -580,6 +582,161 @@ import TimetableInterface
     }
 }
 
+/// Screens keep their own copies of the evaluations they loaded, so a change made on one has to reach the rest.
+@MainActor
+@Suite struct EvaluationChangeTests {
+    private let recommended = EvaluationSort(id: 2, kind: .recommended)
+    private let repository = StubEvaluationRepository(myEvaluationFeed: [.stub(id: 1), .stub(id: 5)])
+    private let notificationCenter = NotificationCenter.Dependency(NotificationCenter())
+    /// The like state every stubbed evaluation starts with.
+    private let untouched = EvaluationLike(count: 0, isLiked: false)
+
+    private func make<ViewModel>(_ viewModel: () -> ViewModel) -> ViewModel {
+        withDependencies {
+            $0.evaluationRepository = repository
+            $0.notificationCenter = notificationCenter
+        } operation: {
+            viewModel()
+        }
+    }
+
+    /// The feed, which shows evaluations 1 and 2, and the user's own list, which shows 1 and 5, both loaded.
+    private func makeLoadedLists() async throws -> (feed: EvaluationSeeAllViewModel, mine: MyEvaluationsViewModel) {
+        let feed = make { EvaluationSeeAllViewModel(initialSort: recommended, availableSorts: [recommended]) }
+        let mine = make { MyEvaluationsViewModel() }
+        try await feed.load()
+        try await mine.load()
+        return (feed, mine)
+    }
+
+    /// Waits for the other screens to apply what was posted, which reaches them asynchronously.
+    private func waitUntil(_ isApplied: () -> Bool) async throws {
+        for _ in 0..<100 where !isApplied() {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        try #require(isApplied())
+    }
+
+    private func likes(_ items: [EvaluationWithLecture]?) -> [EvaluationLike]? {
+        items?.map(\.evaluation.like)
+    }
+
+    @Test func likeOnOneScreenShowsOnTheOthers() async throws {
+        let (feed, mine) = try await makeLoadedLists()
+        let detail = make { EvaluationLectureDetailViewModel(lectureID: 1) }
+        let like = repository.serverLike(isLiked: true)
+
+        try await detail.toggleLike(.stub(id: 1))
+
+        try await waitUntil { likes(mine.evaluationsState.value?.items) == [like, untouched] }
+        #expect(likes(feed.feedState.value?.items) == [like, untouched])
+    }
+
+    @Test func failedLikeStaysOnTheScreenThatTriedIt() async throws {
+        let (_, mine) = try await makeLoadedLists()
+        let postedCount = LockIsolated(0)
+        let subscription = notificationCenter.publisher(for: EvaluationChangedMessage.name)
+            .sink { _ in postedCount.withValue { $0 += 1 } }
+        repository.failsLike.setValue(true)
+
+        await #expect(throws: StubError.self) {
+            try await mine.toggleLike(.stub(id: 1))
+        }
+
+        #expect(likes(mine.evaluationsState.value?.items) == [untouched, untouched])
+        #expect(postedCount.value == 0)
+        subscription.cancel()
+    }
+
+    /// The screen that made a change already shows it, so a message arriving later can't undo something newer.
+    @Test func screenSkipsItsOwnMessages() async throws {
+        let (feed, mine) = try await makeLoadedLists()
+        let staleLike = EvaluationLike(count: 9, isLiked: true)
+
+        notificationCenter.post(.liked(1, staleLike), from: mine)
+
+        try await waitUntil { likes(feed.feedState.value?.items) == [staleLike, untouched] }
+        #expect(likes(mine.evaluationsState.value?.items) == [untouched, untouched])
+    }
+
+    @Test func editShowsOnOtherScreensAsTheServerSavedIt() async throws {
+        let (feed, mine) = try await makeLoadedLists()
+        let write = make { EvaluationWriteViewModel(lectureID: 1, editing: .stub(id: 1)) }
+        try await write.load()
+        let content = String(repeating: "나", count: EvaluationDraft.minimumContentLength)
+        write.rating = 2
+        write.scores = Dictionary(uniqueKeysWithValues: EvaluationCriterion.allCases.map { ($0, 3) })
+        write.content = content
+
+        _ = try await write.submit()
+
+        try await waitUntil {
+            feed.feedState.value?.items.first?.evaluation.content == content
+                && mine.evaluationsState.value?.items.first?.evaluation.content == content
+        }
+        for edited in [feed.feedState.value?.items.first, mine.evaluationsState.value?.items.first] {
+            #expect(edited?.id == 1)
+            #expect(edited?.evaluation.rating == 2)
+            #expect(edited?.evaluation.like.count == StubEvaluationRepository.likeCountAfterEdit)
+            #expect(edited?.lecture.title == "강의 1")
+        }
+        // The edit moved the evaluation to another semester, and the other one stays where it was.
+        #expect(mine.sections?.map { $0.items.map(\.id) } == [[1], [5]])
+        #expect(!mine.isMissingNewEvaluation)
+    }
+
+    @Test func deletionRemovesTheEvaluationFromOtherScreens() async throws {
+        let (feed, mine) = try await makeLoadedLists()
+        let detail = make { EvaluationLectureDetailViewModel(lectureID: 1) }
+
+        try await detail.deleteEvaluation(1)
+
+        try await waitUntil { mine.evaluationsState.value?.items.map(\.id) == [5] }
+        #expect(feed.feedState.value?.items.map(\.id) == [2])
+    }
+
+    @Test func myEvaluationsReloadAfterTheUserWritesANewOne() async throws {
+        let (_, mine) = try await makeLoadedLists()
+        let write = make { EvaluationWriteViewModel(lectureID: 1) }
+        try await write.load()
+        write.rating = 4
+        write.scores = Dictionary(uniqueKeysWithValues: EvaluationCriterion.allCases.map { ($0, 4) })
+        write.content = String(repeating: "가", count: EvaluationDraft.minimumContentLength)
+
+        _ = try await write.submit()
+        try await waitUntil { mine.isMissingNewEvaluation }
+
+        try await mine.load()
+        #expect(!mine.isMissingNewEvaluation)
+    }
+
+    @Test func homeAppliesChangesToTheFeedAndTheTakenLectures() async throws {
+        let quarter = Quarter(year: 2025, semester: .second)
+        let repository = StubEvaluationRepository(
+            takenLectures: [.stub(id: 1, quarter: quarter, recentEvaluations: [.stub(id: 1), .stub(id: 9)])]
+        )
+        let home = withDependencies {
+            $0.evaluationRepository = repository
+            $0.notificationCenter = notificationCenter
+        } operation: {
+            EvaluationHomeViewModel()
+        }
+        try await home.load()
+        let otherScreen = NSObject()
+        let like = EvaluationLike(count: 3, isLiked: true)
+
+        // Posted back to back, so the home also has to keep the second while it applies the first.
+        notificationCenter.post(.liked(9, like), from: otherScreen)
+        notificationCenter.post(.deleted(1), from: otherScreen)
+
+        try await waitUntil { home.homeState.value?.mainFeed.map(\.id) == [2] }
+        let recentEvaluations = home.homeState.value?.takenLectureGroups.flatMap(\.lectures)
+            .flatMap(\.recentEvaluations)
+        #expect(recentEvaluations?.map(\.id) == [9])
+        #expect(recentEvaluations?.first?.like == like)
+    }
+}
+
 @MainActor
 @Suite struct EvaluationEmailVerificationViewModelTests {
     /// A view model per entry point, all reading one status store as they do in the app.
@@ -591,13 +748,13 @@ import TimetableInterface
     ) -> [EvaluationEmailVerificationViewModel] {
         let authState = AuthStateSpy()
         authState.getClosure = { _ in accessToken.value }
-        return withDependencies {
+        return withTestDependencies {
             $0.authRepository = authRepository
             $0.authState = authState
             $0.date.now = now
         } operation: {
             let statusStore = EvaluationEmailVerificationStatusStore()
-            return withDependencies {
+            return withTestDependencies {
                 $0.evaluationEmailVerificationStatusStore = statusStore
             } operation: {
                 (0..<count).map { _ in EvaluationEmailVerificationViewModel() }
@@ -830,6 +987,20 @@ import TimetableInterface
 
 // MARK: - Test Doubles
 
+/// `withDependencies` with a notification center of the test's own. Every list view model subscribes to one
+/// as it is created, and the default test value fails any test that touches it.
+private func withTestDependencies<Result>(
+    _ updateValues: (inout DependencyValues) throws -> Void,
+    operation: () throws -> Result
+) rethrows -> Result {
+    try withDependencies {
+        $0.notificationCenter = NotificationCenter.Dependency(NotificationCenter())
+        try updateValues(&$0)
+    } operation: {
+        try operation()
+    }
+}
+
 private struct StubError: Error {}
 
 private struct LikeRequest: Equatable {
@@ -920,8 +1091,21 @@ private final class StubEvaluationRepository: EvaluationRepository {
 
     func createEvaluation(_ submission: EvaluationSubmission) async throws -> EvaluationID { 1 }
 
-    func updateEvaluation(id: EvaluationID, _ submission: EvaluationSubmission) async throws {
+    /// The like count an edit leaves, which no evaluation in the stub's lists starts with.
+    static let likeCountAfterEdit = 7
+
+    func updateEvaluation(id: EvaluationID, _ submission: EvaluationSubmission) async throws -> LectureEvaluation {
         updateRequests.withValue { $0.append(id) }
+        return LectureEvaluation(
+            id: id,
+            lectureID: 1,
+            rating: submission.rating,
+            scores: submission.scores,
+            content: submission.content,
+            quarter: Quarter(year: 2026, semester: .first),
+            like: EvaluationLike(count: Self.likeCountAfterEdit, isLiked: false),
+            permissions: .modify
+        )
     }
 
     func deleteEvaluation(id: EvaluationID) async throws {}

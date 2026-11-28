@@ -32,12 +32,13 @@ struct PagedContent<Item: Identifiable & Sendable & Equatable>: Equatable, Senda
         return PagedContent(items: items + newItems, nextCursor: page.nextCursor)
     }
 
-    mutating func update(_ id: Item.ID, _ transform: (inout Item) -> Void) {
+    /// Replaces the item with `id` by what `transform` returns for it, or removes it on `nil`.
+    mutating func replace(_ id: Item.ID, with transform: (Item) -> Item?) {
         guard let index = items.firstIndex(where: { $0.id == id }) else { return }
-        transform(&items[index])
-    }
-
-    mutating func remove(_ id: Item.ID) {
-        items.removeAll { $0.id == id }
+        if let item = transform(items[index]) {
+            items[index] = item
+        } else {
+            items.remove(at: index)
+        }
     }
 }

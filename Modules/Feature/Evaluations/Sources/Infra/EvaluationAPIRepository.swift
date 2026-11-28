@@ -102,8 +102,8 @@ struct EvaluationAPIRepository: EvaluationRepository {
         return EvaluationID(id)
     }
 
-    func updateEvaluation(id: EvaluationID, _ submission: EvaluationSubmission) async throws {
-        _ = try await client.updateEvaluation(
+    func updateEvaluation(id: EvaluationID, _ submission: EvaluationSubmission) async throws -> LectureEvaluation {
+        try await client.updateEvaluation(
             path: .init(evaluationId: id.rawValue),
             body: .json(
                 .init(
@@ -116,7 +116,7 @@ struct EvaluationAPIRepository: EvaluationRepository {
                     teachingSkill: submission.scores.teachingSkill
                 )
             )
-        ).ok
+        ).ok.body.json.lectureEvaluation()
     }
 
     func deleteEvaluation(id: EvaluationID) async throws {

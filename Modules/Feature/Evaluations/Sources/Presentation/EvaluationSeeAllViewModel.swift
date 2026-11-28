@@ -6,7 +6,9 @@
 //
 
 import Dependencies
+import DependenciesAdditions
 import Observation
+import SwiftUtility
 
 @MainActor
 @Observable
@@ -21,6 +23,9 @@ final class EvaluationSeeAllViewModel {
     @Dependency(\.evaluationRepository) private var repository
 
     @ObservationIgnored
+    @Dependency(\.notificationCenter) private var notificationCenter
+
+    @ObservationIgnored
     private let likeToggle = EvaluationLikeToggle()
 
     @ObservationIgnored
@@ -30,6 +35,13 @@ final class EvaluationSeeAllViewModel {
         self.selectedSort = initialSort
         self.feedSort = initialSort
         self.availableSorts = availableSorts
+        Task.scoped(
+            to: self,
+            subscribing: notificationCenter.messages(of: EvaluationChangedMessage.self)
+        ) { @MainActor viewModel, message in
+            guard message.sender != ObjectIdentifier(viewModel) else { return }
+            viewModel.apply(message.change)
+        }
     }
 
     func load() async throws {
@@ -75,14 +87,14 @@ final class EvaluationSeeAllViewModel {
     }
 
     func toggleLike(_ evaluation: LectureEvaluation) async throws {
-        try await likeToggle.toggle(evaluation) { id, like in
-            updateEvaluation(id) { $0.like = like }
+        try await likeToggle.toggle(evaluation, from: self) { like in
+            apply(.liked(evaluation.id, like))
         }
     }
 
-    private func updateEvaluation(_ id: EvaluationID, _ transform: (inout LectureEvaluation) -> Void) {
+    private func apply(_ change: EvaluationChange) {
         guard case .loaded(var content) = feedState else { return }
-        content.update(id) { transform(&$0.evaluation) }
+        content.replace(change.evaluationID, with: change.applied)
         feedState = .loaded(content)
     }
 }

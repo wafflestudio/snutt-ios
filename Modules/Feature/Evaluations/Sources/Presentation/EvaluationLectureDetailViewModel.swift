@@ -7,7 +7,9 @@
 
 import AnalyticsInterface
 import Dependencies
+import DependenciesAdditions
 import Observation
+import SwiftUtility
 
 @MainActor
 @Observable
@@ -34,6 +36,9 @@ final class EvaluationLectureDetailViewModel {
     @Dependency(\.analyticsLogger) private var analyticsLogger
 
     @ObservationIgnored
+    @Dependency(\.notificationCenter) private var notificationCenter
+
+    @ObservationIgnored
     private let likeToggle = EvaluationLikeToggle()
 
     @ObservationIgnored
@@ -42,6 +47,13 @@ final class EvaluationLectureDetailViewModel {
     init(lectureID: EvaluationLectureID, highlightedEvaluationID: EvaluationID? = nil) {
         self.lectureID = lectureID
         self.highlightedEvaluationID = highlightedEvaluationID
+        Task.scoped(
+            to: self,
+            subscribing: notificationCenter.messages(of: EvaluationChangedMessage.self)
+        ) { @MainActor viewModel, message in
+            guard message.sender != ObjectIdentifier(viewModel) else { return }
+            viewModel.apply(message.change)
+        }
     }
 
     func load() async throws {
@@ -98,13 +110,14 @@ final class EvaluationLectureDetailViewModel {
     }
 
     func toggleLike(_ evaluation: LectureEvaluation) async throws {
-        try await likeToggle.toggle(evaluation) { id, like in
-            updateEvaluation(id) { $0.like = like }
+        try await likeToggle.toggle(evaluation, from: self) { like in
+            apply(.liked(evaluation.id, like))
         }
     }
 
     func deleteEvaluation(_ id: EvaluationID) async throws {
         try await repository.deleteEvaluation(id: id)
+        notificationCenter.post(.deleted(id), from: self)
         analyticsLogger.logEvent(AnalyticsAction.deleteReview(evaluationID: id))
         try await load()
     }
@@ -126,9 +139,9 @@ final class EvaluationLectureDetailViewModel {
         highlightedEvaluationID = nil
     }
 
-    private func updateEvaluation(_ id: EvaluationID, _ transform: (inout LectureEvaluation) -> Void) {
+    private func apply(_ change: EvaluationChange) {
         guard case .loaded(var content) = contentState else { return }
-        content.evaluations.update(id, transform)
+        content.evaluations.replace(change.evaluationID, with: change.applied)
         contentState = .loaded(content)
     }
 }

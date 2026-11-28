@@ -7,7 +7,9 @@
 
 import AnalyticsInterface
 import Dependencies
+import DependenciesAdditions
 import Observation
+import SwiftUtility
 
 @MainActor
 @Observable
@@ -23,10 +25,23 @@ final class EvaluationHomeViewModel {
     @Dependency(\.analyticsLogger) private var analyticsLogger
 
     @ObservationIgnored
+    @Dependency(\.notificationCenter) private var notificationCenter
+
+    @ObservationIgnored
     private let likeToggle = EvaluationLikeToggle()
 
     private var useCase: EvaluationHomeUseCase {
         EvaluationHomeUseCase(repository: repository)
+    }
+
+    init() {
+        Task.scoped(
+            to: self,
+            subscribing: notificationCenter.messages(of: EvaluationChangedMessage.self)
+        ) { @MainActor viewModel, message in
+            guard message.sender != ObjectIdentifier(viewModel) else { return }
+            viewModel.apply(message.change)
+        }
     }
 
     func load() async throws {
@@ -81,13 +96,15 @@ final class EvaluationHomeViewModel {
     }
 
     func toggleLike(_ evaluation: LectureEvaluation) async throws {
-        try await likeToggle.toggle(evaluation) { id, like in
-            updateEvaluation(id) { $0.like = like }
+        try await likeToggle.toggle(evaluation, from: self) { like in
+            apply(.liked(evaluation.id, like))
         }
     }
 
     func deleteEvaluation(_ id: EvaluationID) async throws {
         try await repository.deleteEvaluation(id: id)
+        apply(.deleted(id))
+        notificationCenter.post(.deleted(id), from: self)
         analyticsLogger.logEvent(AnalyticsAction.deleteReview(evaluationID: id))
         try await reloadTakenLectures()
     }
@@ -110,34 +127,24 @@ final class EvaluationHomeViewModel {
         path.append(.allEvaluations(initialSort: content.selectedSort, availableSorts: content.availableSorts))
     }
 
-    private func updateEvaluation(_ id: EvaluationID, _ transform: (inout LectureEvaluation) -> Void) {
+    private func apply(_ change: EvaluationChange) {
         guard case .loaded(var content) = homeState else { return }
-        content.updateEvaluation(id, transform)
+        content.apply(change)
         homeState = .loaded(content)
     }
 }
 
 extension EvaluationHomeContent {
-    fileprivate mutating func updateEvaluation(_ id: EvaluationID, _ transform: (inout LectureEvaluation) -> Void) {
-        mainFeed = mainFeed.map { item in
-            guard item.id == id else { return item }
-            var item = item
-            transform(&item.evaluation)
-            return item
-        }
-        takenLectureGroups = takenLectureGroups.map { group in
-            var group = group
-            group.lectures = group.lectures.map { lecture in
-                var lecture = lecture
-                lecture.recentEvaluations = lecture.recentEvaluations.map { evaluation in
-                    guard evaluation.id == id else { return evaluation }
-                    var evaluation = evaluation
-                    transform(&evaluation)
-                    return evaluation
+    fileprivate mutating func apply(_ change: EvaluationChange) {
+        let id = change.evaluationID
+        mainFeed = mainFeed.compactMap { $0.id == id ? change.applied(to: $0) : $0 }
+        for groupIndex in takenLectureGroups.indices {
+            for lectureIndex in takenLectureGroups[groupIndex].lectures.indices {
+                let evaluations = takenLectureGroups[groupIndex].lectures[lectureIndex].recentEvaluations
+                takenLectureGroups[groupIndex].lectures[lectureIndex].recentEvaluations = evaluations.compactMap {
+                    $0.id == id ? change.applied(to: $0) : $0
                 }
-                return lecture
             }
-            return group
         }
     }
 }

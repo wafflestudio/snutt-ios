@@ -7,6 +7,7 @@
 
 import AnalyticsInterface
 import Dependencies
+import DependenciesAdditions
 import Observation
 import TimetableInterface
 
@@ -38,6 +39,9 @@ final class EvaluationWriteViewModel {
 
     @ObservationIgnored
     @Dependency(\.analyticsLogger) private var analyticsLogger
+
+    @ObservationIgnored
+    @Dependency(\.notificationCenter) private var notificationCenter
 
     init(
         lectureID: EvaluationLectureID,
@@ -106,11 +110,13 @@ final class EvaluationWriteViewModel {
         submissionState = .submitting
         defer { submissionState = .editing }
         if let editedEvaluation {
-            try await repository.updateEvaluation(id: editedEvaluation.id, submission)
+            let evaluation = try await repository.updateEvaluation(id: editedEvaluation.id, submission)
+            notificationCenter.post(.edited(evaluation), from: self)
             analyticsLogger.logEvent(AnalyticsAction.editReview(evaluationID: editedEvaluation.id))
             return editedEvaluation.id
         }
         let evaluationID = try await repository.createEvaluation(submission)
+        notificationCenter.post(.created(evaluationID), from: self)
         analyticsLogger.logEvent(AnalyticsAction.writeReview(lectureID: lectureID))
         return evaluationID
     }

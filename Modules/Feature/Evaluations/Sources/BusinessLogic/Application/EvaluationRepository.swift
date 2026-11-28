@@ -25,7 +25,8 @@ protocol EvaluationRepository: Sendable {
 
     func fetchWriteTarget(lectureID: EvaluationLectureID) async throws -> EvaluationWriteTarget
     func createEvaluation(_ submission: EvaluationSubmission) async throws -> EvaluationID
-    func updateEvaluation(id: EvaluationID, _ submission: EvaluationSubmission) async throws
+    /// Returns the evaluation as the server holds it after the edit.
+    func updateEvaluation(id: EvaluationID, _ submission: EvaluationSubmission) async throws -> LectureEvaluation
     func deleteEvaluation(id: EvaluationID) async throws
     /// Returns the like state the server holds after the change.
     func setLiked(_ isLiked: Bool, evaluationID: EvaluationID) async throws -> EvaluationLike

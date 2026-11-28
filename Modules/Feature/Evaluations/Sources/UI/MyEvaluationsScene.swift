@@ -26,11 +26,8 @@ struct MyEvaluationsScene: View {
             .navigationBarTitleDisplayMode(.inline)
             .evaluationMenuActions(
                 $menuAction,
-                onEdit: { _ in
-                    errorAlertHandler.withAlert {
-                        try await viewModel.load()
-                    }
-                },
+                // The edited evaluation arrives through the view model's own change observation.
+                onEdit: { _ in },
                 onReport: { id, reason in
                     errorAlertHandler.withAlert {
                         try await viewModel.reportEvaluation(id, reason: reason)
@@ -42,7 +39,7 @@ struct MyEvaluationsScene: View {
                     }
                 }
             )
-            .loadTask(until: viewModel.evaluationsState.value != nil) {
+            .loadTask(until: viewModel.evaluationsState.value != nil && !viewModel.isMissingNewEvaluation) {
                 try await viewModel.load()
             }
     }

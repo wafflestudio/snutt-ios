@@ -7,7 +7,9 @@
 
 import AnalyticsInterface
 import Dependencies
+import DependenciesAdditions
 import Observation
+import SwiftUtility
 import TimetableInterface
 
 @MainActor
@@ -22,6 +24,8 @@ final class MyEvaluationsViewModel {
     }
 
     private(set) var evaluationsState: LoadState<PagedContent<EvaluationWithLecture>> = .loading
+    /// Whether the user wrote an evaluation after the list was loaded, which only a reload can bring in.
+    private(set) var isMissingNewEvaluation = false
 
     @ObservationIgnored
     @Dependency(\.evaluationRepository) private var repository
@@ -30,10 +34,23 @@ final class MyEvaluationsViewModel {
     @Dependency(\.analyticsLogger) private var analyticsLogger
 
     @ObservationIgnored
+    @Dependency(\.notificationCenter) private var notificationCenter
+
+    @ObservationIgnored
     private let likeToggle = EvaluationLikeToggle()
 
     @ObservationIgnored
     private let pageLoader = EvaluationPageLoader()
+
+    init() {
+        Task.scoped(
+            to: self,
+            subscribing: notificationCenter.messages(of: EvaluationChangedMessage.self)
+        ) { @MainActor viewModel, message in
+            guard message.sender != ObjectIdentifier(viewModel) else { return }
+            viewModel.apply(message.change)
+        }
+    }
 
     /// Sections by semester, most recent first.
     ///
@@ -50,6 +67,7 @@ final class MyEvaluationsViewModel {
         if evaluationsState.isFailed { evaluationsState = .loading }
         do {
             evaluationsState = .loaded(PagedContent(try await repository.fetchMyEvaluations(cursor: nil)))
+            isMissingNewEvaluation = false
         } catch {
             evaluationsState = evaluationsState.afterFailedLoad()
             throw error
@@ -69,17 +87,16 @@ final class MyEvaluationsViewModel {
     }
 
     func toggleLike(_ evaluation: LectureEvaluation) async throws {
-        try await likeToggle.toggle(evaluation) { id, like in
-            updateEvaluation(id) { $0.like = like }
+        try await likeToggle.toggle(evaluation, from: self) { like in
+            apply(.liked(evaluation.id, like))
         }
     }
 
     func deleteEvaluation(_ id: EvaluationID) async throws {
         try await repository.deleteEvaluation(id: id)
+        apply(.deleted(id))
+        notificationCenter.post(.deleted(id), from: self)
         analyticsLogger.logEvent(AnalyticsAction.deleteReview(evaluationID: id))
-        guard case .loaded(var content) = evaluationsState else { return }
-        content.remove(id)
-        evaluationsState = .loaded(content)
     }
 
     func reportEvaluation(_ id: EvaluationID, reason: String) async throws {
@@ -87,9 +104,13 @@ final class MyEvaluationsViewModel {
         analyticsLogger.logEvent(AnalyticsAction.reportReview(evaluationID: id))
     }
 
-    private func updateEvaluation(_ id: EvaluationID, _ transform: (inout LectureEvaluation) -> Void) {
+    private func apply(_ change: EvaluationChange) {
+        if case .created = change {
+            isMissingNewEvaluation = true
+            return
+        }
         guard case .loaded(var content) = evaluationsState else { return }
-        content.update(id) { transform(&$0.evaluation) }
+        content.replace(change.evaluationID, with: change.applied)
         evaluationsState = .loaded(content)
     }
 }

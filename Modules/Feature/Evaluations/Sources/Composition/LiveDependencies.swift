@@ -100,8 +100,20 @@ struct EvaluationPreviewRepository: EvaluationRepository {
         return EvaluationID(999)
     }
 
-    func updateEvaluation(id: EvaluationID, _ submission: EvaluationSubmission) async throws {
+    func updateEvaluation(id: EvaluationID, _ submission: EvaluationSubmission) async throws -> LectureEvaluation {
         try await simulateNetworkDelay()
+        let evaluations = Sample.feed.map(\.evaluation) + Sample.takenLectures.flatMap(\.recentEvaluations)
+        let edited = evaluations.first { $0.id == id } ?? evaluations[0]
+        return LectureEvaluation(
+            id: id,
+            lectureID: edited.lectureID,
+            rating: submission.rating,
+            scores: submission.scores,
+            content: submission.content,
+            quarter: edited.quarter,
+            like: edited.like,
+            permissions: edited.permissions
+        )
     }
 
     func deleteEvaluation(id: EvaluationID) async throws {}
