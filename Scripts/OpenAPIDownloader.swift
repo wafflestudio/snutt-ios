@@ -83,13 +83,7 @@ struct OpenAPIDownloader: Sendable {
         guard let statusCode = (response as? HTTPURLResponse)?.statusCode, statusCode == 200 else {
             throw DownloadError("\(spec.remoteURL) did not return a spec: \(response)")
         }
-        let specString = String(data: rawData, encoding: .utf8)?
-            .replacingOccurrences(of: "\"400 (1)\"", with: "\"400\"")
-            .replacingOccurrences(of: "\"400 (2)\"", with: "\"402\"")
-        guard let specString else { throw DownloadError("Failed to process OpenAPI spec") }
-        guard let processedData = specString.data(using: .utf8)
-        else { throw DownloadError("Failed to convert OpenAPI spec to data") }
-        guard let jsonObject = try JSONSerialization.jsonObject(with: processedData) as? [String: Any] else {
+        guard let jsonObject = try JSONSerialization.jsonObject(with: rawData) as? [String: Any] else {
             throw DownloadError("\(spec.remoteURL) did not return a JSON object")
         }
         let validatedJsonObject = validated(jsonObject: jsonObject, specKind: spec.kind)
@@ -108,6 +102,8 @@ struct OpenAPIDownloader: Sendable {
         var validatedObject = jsonObject
         switch specKind {
         case .main:
+            // Config values are arbitrary JSON, which the server holds as Jackson's `JsonNode` and documents
+            // as that class's own properties (`empty`, `nodeType`, …) instead of as free-form JSON.
             validatedObject.updateValueRecursively(
                 keyPath: "paths./v1/configs.get.responses.200.content.application/json.schema",
                 value: ["type": "object", "additionalProperties": true]
@@ -117,7 +113,6 @@ struct OpenAPIDownloader: Sendable {
             validatedObject.removeClientHeaderParametersRecursively()
             validatedObject.removeUnreferencedSchemas()
         }
-        validatedObject.transformJsonEnumTypesRecursively()
         return validatedObject
     }
 
@@ -230,24 +225,6 @@ extension Dictionary where Key == String, Value == Any {
         return []
     }
 
-    mutating func transformJsonEnumTypesRecursively() {
-        for key in keys {
-            if var nestedDict = self[key] as? [String: Any] {
-                nestedDict.transformJsonEnumTypesRecursively()
-                self[key] = nestedDict
-            }
-        }
-        if let typeValue = self["type"] as? String, typeValue == "string",
-            let enumValue = self["enum"] as? [Any]
-        {
-            let conversionResult = canConvertAllStringElementsToInt(enumValue)
-            if conversionResult.canConvert, let intArray = conversionResult.intArray {
-                self["enum"] = intArray
-                self["type"] = "integer"
-            }
-        }
-    }
-
     mutating func updateValueRecursively(keyPath: String, value: Any) {
         let keys = keyPath.split(separator: ".").map(String.init).filter { !$0.isEmpty }
         guard !keys.isEmpty else {
@@ -274,15 +251,6 @@ extension Dictionary where Key == String, Value == Any {
             self[firstKey] = nestedDict
         }
     }
-}
-
-private func canConvertAllStringElementsToInt(
-    _ array: [Any]
-) -> (
-    canConvert: Bool, intArray: [Int]?
-) {
-    let intArray = array.compactMap { $0 as? String }.compactMap { Int($0) }
-    return (intArray.count == array.count, intArray)
 }
 
 OpenAPIDownloader().main()

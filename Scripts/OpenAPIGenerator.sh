@@ -34,19 +34,15 @@ generate_main_for_config() {
         --mode types \
         "$spec_file"
     
-    # Client 생성
+    # Client 생성 (Types는 APIClientInterface 모듈에 있음)
     echo "  🔧 Generating Client..."
     mint run apple/swift-openapi-generator \
         swift-openapi-generator generate \
         --config OpenAPI/openapi-generator-config.yaml \
         --output-directory "$CLIENT_OUTPUT_DIR" \
         --mode client \
+        --additional-import APIClientInterface \
         "$spec_file"
-    
-    # Client.swift에 import APIClientInterface 추가
-    sed -i '' '1a\
-import APIClientInterface
-' "$CLIENT_OUTPUT_DIR/Client.swift"
     
     echo "✅ OpenAPI code (main) generated successfully for $config"
 }
