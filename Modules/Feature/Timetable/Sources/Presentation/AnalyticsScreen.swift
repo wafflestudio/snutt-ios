@@ -60,14 +60,14 @@ public enum AnalyticsScreen: AnalyticsLogEvent {
         }
     }
 
-    public var parameters: [String: String]? {
+    public var parameters: [String: AnalyticsParameterValue]? {
         switch self {
-        case let .lectureDetail(parameter):
-            parameter.stringDictionary
-        case let .reviewDetail(parameter):
-            parameter.stringDictionary
-        case let .lectureSyllabus(parameter):
-            parameter.stringDictionary
+        case .lectureDetail(let parameter):
+            parameter.stringDictionary.analyticsParameters
+        case .reviewDetail(let parameter):
+            parameter.stringDictionary.analyticsParameters
+        case .lectureSyllabus(let parameter):
+            parameter.stringDictionary.analyticsParameters
         default: nil
         }
     }
@@ -105,7 +105,7 @@ public enum DetailScreenReferrer: Encodable, Sendable {
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.singleValueContainer()
         switch self {
-        case let .search(query):
+        case .search(let query):
             try container.encode("search=\(query)")
         case .notification:
             try container.encode("notification")

@@ -41,28 +41,26 @@ public struct LectureDiaryConfirmView: View {
                 .multilineTextAlignment(.center)
             }
 
-            if displayMode != .reviewDone {
-                Button {
-                    let action: DiaryAfterSubmitParameter = .init(action: displayMode == .reviewMore ? .next : .review)
-                    analyticsLogger.logEvent(AnalyticsAction.diaryAfterSubmit(action))
-                    onSecondaryAction()
-                    dismiss()
-                } label: {
-                    HStack(spacing: 4) {
-                        Text(
-                            displayMode == .reviewMore
-                                ? LectureDiaryStrings.lectureDiaryConfirmReviewMore
-                                : LectureDiaryStrings.lectureDiaryConfirmReviewEval
-                        )
-                        LectureDiaryAsset.chevronRight.swiftUIImage
-                    }
-                    .font(.system(size: 15))
-                    .padding(.leading, 20)
-                    .padding([.vertical, .trailing], 12)
-                    .overlay(Capsule().stroke(Color.capsuleBorder))
+            Button {
+                let action: DiaryAfterSubmitParameter = .init(action: displayMode == .reviewMore ? .next : .review)
+                analyticsLogger.logEvent(AnalyticsAction.diaryAfterSubmit(action))
+                onSecondaryAction()
+                dismiss()
+            } label: {
+                HStack(spacing: 4) {
+                    Text(
+                        displayMode == .reviewMore
+                            ? LectureDiaryStrings.lectureDiaryConfirmReviewMore
+                            : LectureDiaryStrings.lectureDiaryConfirmReviewEval
+                    )
+                    LectureDiaryAsset.chevronRight.swiftUIImage
                 }
-                .padding(.bottom, 20)
+                .font(.system(size: 15))
+                .padding(.leading, 20)
+                .padding([.vertical, .trailing], 12)
+                .overlay(Capsule().stroke(Color.capsuleBorder))
             }
+            .padding(.bottom, 20)
             Spacer()
             RoundedRectButton(
                 label: LectureDiaryStrings.lectureDiaryConfirmHome,
@@ -82,17 +80,12 @@ public struct LectureDiaryConfirmView: View {
 extension LectureDiaryConfirmView {
     public enum DisplayMode {
         case reviewMore  // 더 기록하기 버튼 표시
-        case reviewDone  // 버튼 없이 완료만 표시
         case semesterEnd  // 강의평 작성하기 버튼 표시
     }
 }
 
 #Preview("Review More") {
     LectureDiaryConfirmView(displayMode: .reviewMore)
-}
-
-#Preview("Review Done") {
-    LectureDiaryConfirmView(displayMode: .reviewDone)
 }
 
 #Preview("Semester End") {

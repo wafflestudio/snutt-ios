@@ -22,10 +22,10 @@ enum AnalyticsScreen: AnalyticsLogEvent {
         }
     }
 
-    var parameters: [String: String]? {
+    var parameters: [String: AnalyticsParameterValue]? {
         switch self {
         case .diaryWrite(let referrer):
-            ["referrer": referrer.rawValue]
+            ["referrer": .string(referrer.rawValue)]
         case .diaryHistory:
             nil
         }

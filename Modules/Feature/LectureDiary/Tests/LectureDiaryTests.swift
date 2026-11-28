@@ -18,7 +18,10 @@ struct EditLectureDiaryViewModelAnalyticsTests {
             $0.analyticsLogger = logger
             $0.lectureDiaryRepository = repository
         } operation: {
-            EditLectureDiaryViewModel(lectureID: "lecture", lectureTitle: "title", referrer: .history)
+            EditLectureDiaryViewModel(
+                target: .init(lectureID: "lecture", lectureTitle: "title"),
+                referrer: .history
+            )
         }
     }
 
@@ -47,7 +50,7 @@ struct EditLectureDiaryViewModelAnalyticsTests {
                     referrer: .history
                 )
         )
-        #expect(event.parameters?["activity_count"] == "1")
+        #expect(event.parameters?["activity_count"] == .int(1))
     }
 
     @Test func submitFailureDoesNotLogDiarySubmitted() async {
@@ -58,7 +61,7 @@ struct EditLectureDiaryViewModelAnalyticsTests {
             try await viewModel.submitDiary()
         }
         #expect(!loggedEvents.contains { $0.eventName == "diary_submitted" })
-        #expect(!viewModel.isSubmitting)
+        #expect(viewModel.progress == .selectingActivity)
     }
 
     @Test func secondSubmitAfterSuccessIsRejected() async throws {
@@ -94,6 +97,70 @@ struct EditLectureDiaryViewModelAnalyticsTests {
 
         let exit = loggedEvents.last { $0.eventName == "diary_write_exit" }
         #expect(exit?.parameters?["step"] == "questions")
+    }
+
+    @Test func whitespaceOnlyCommentIsNotCounted() async throws {
+        let viewModel = makeViewModel()
+        viewModel.extraComment = "  \n "
+
+        try await viewModel.submitDiary()
+
+        #expect(repository.submitDiaryReceivedSubmission?.comment == nil)
+        let event = loggedEvents.last { $0.eventName == "diary_submitted" }
+        #expect(event?.parameters?["has_comment"] == "false")
+    }
+
+    @Test func submitLogsSelectionAtRequestTime() async throws {
+        let viewModel = makeViewModel()
+        viewModel.classTypes = [.init(id: "id-lecture", content: "강의"), .init(id: "id-exam", content: "시험")]
+        viewModel.selectedClassTypes = .init(selected: ["시험"])
+        repository.submitDiaryClosure = { _ in
+            await MainActor.run { viewModel.toggleClassType("강의") }
+        }
+
+        try await viewModel.submitDiary()
+
+        let event = loggedEvents.last { $0.eventName == "diary_submitted" }
+        #expect(event?.parameters?["activity_types"] == "id-exam")
+    }
+
+    @Test func exitAfterQuestionnaireFailureLogsActivityStep() async {
+        let viewModel = makeViewModel()
+        repository.fetchQuestionnaireForWithThrowableError = SubmitFailure()
+        await viewModel.loadQuestionnaire()
+        viewModel.logExitWithoutSubmit()
+
+        let exit = loggedEvents.last { $0.eventName == "diary_write_exit" }
+        #expect(exit?.parameters?["step"] == "activity")
+    }
+
+    @Test func exitDuringSubmitIsDroppedWhenSubmitSucceeds() async throws {
+        let viewModel = makeViewModel()
+        repository.submitDiaryClosure = { _ in
+            await MainActor.run { viewModel.logExitWithoutSubmit() }
+        }
+
+        try await viewModel.submitDiary()
+
+        #expect(!loggedEvents.contains { $0.eventName == "diary_write_exit" })
+        #expect(loggedEvents.contains { $0.eventName == "diary_submitted" })
+    }
+
+    @Test func exitDuringSubmitIsLoggedWhenSubmitFails() async {
+        let viewModel = makeViewModel()
+        repository.submitDiaryClosure = { _ in
+            await MainActor.run { viewModel.logExitWithoutSubmit() }
+            throw SubmitFailure()
+        }
+
+        await #expect(throws: SubmitFailure.self) {
+            try await viewModel.submitDiary()
+        }
+
+        let exits = loggedEvents.filter { $0.eventName == "diary_write_exit" }
+        #expect(exits.count == 1)
+        #expect(exits.first?.parameters?["step"] == "questions")
+        #expect(!loggedEvents.contains { $0.eventName == "diary_submitted" })
     }
 
     @Test func diaryWriteScreenCarriesReferrer() {

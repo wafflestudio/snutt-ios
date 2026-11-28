@@ -21,10 +21,10 @@ enum AnalyticsAction: AnalyticsLogEvent {
         }
     }
 
-    var parameters: [String: String]? {
+    var parameters: [String: AnalyticsParameterValue]? {
         switch self {
         case .login(let loginParameter):
-            loginParameter.stringDictionary
+            loginParameter.stringDictionary.analyticsParameters
         case .logout, .signUp:
             nil
         }
