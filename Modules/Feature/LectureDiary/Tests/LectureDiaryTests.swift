@@ -134,6 +134,17 @@ struct EditLectureDiaryViewModelAnalyticsTests {
         #expect(exit?.parameters?["step"] == "activity")
     }
 
+    @Test func isSubmittingWhileRequestIsInFlight() async throws {
+        let viewModel = makeViewModel()
+        repository.submitDiaryClosure = { _ in
+            await MainActor.run { #expect(viewModel.isSubmitting) }
+        }
+
+        try await viewModel.submitDiary()
+
+        #expect(!viewModel.isSubmitting)
+    }
+
     @Test func exitDuringSubmitIsDroppedWhenSubmitSucceeds() async throws {
         let viewModel = makeViewModel()
         repository.submitDiaryClosure = { _ in
@@ -153,7 +164,7 @@ struct EditLectureDiaryViewModelAnalyticsTests {
             throw SubmitFailure()
         }
 
-        await #expect(throws: SubmitFailure.self) {
+        await #expect(throws: CancellationError.self) {
             try await viewModel.submitDiary()
         }
 

@@ -111,6 +111,11 @@ struct EditLectureDiaryScene: View {
             }
         }
         .analyticsScreen(.diaryWrite(referrer: viewModel.referrer))
+        .onDisappear {
+            // Covers the X button, the notification settings button, and the cover being replaced by another lecture.
+            // No-op once submitted; deferred while a submission is in flight.
+            viewModel.logExitWithoutSubmit()
+        }
         .task {
             getClassTypes()
         }
@@ -163,6 +168,7 @@ struct EditLectureDiaryScene: View {
                 } label: {
                     LectureDiaryAsset.xmark.swiftUIImage
                 }
+                .disabled(viewModel.isSubmitting)
             }
             .padding(.horizontal, 24)
             .padding(.top, 44)
@@ -180,7 +186,6 @@ struct EditLectureDiaryScene: View {
         ) {
             Button(LectureDiaryStrings.lectureDiaryCancel, role: .cancel) {}
             Button(LectureDiaryStrings.lectureDiaryConfirm, role: .destructive) {
-                viewModel.logExitWithoutSubmit()
                 dismiss()
             }
         }
@@ -294,7 +299,6 @@ struct EditLectureDiaryScene: View {
                 .font(.systemFont(ofSize: 13), lineHeightMultiple: 1.45)
                 .multilineTextAlignment(.center)
             Button {
-                viewModel.logExitWithoutSubmit()
                 notificationCenter.post(NavigateToPushNotificationSettingsMessage())
                 dismiss()
             } label: {

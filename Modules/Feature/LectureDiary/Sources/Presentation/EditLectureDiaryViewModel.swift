@@ -35,6 +35,10 @@ public final class EditLectureDiaryViewModel {
 
     var nextLecture: NextLecture? = nil
 
+    var isSubmitting: Bool {
+        if case .submitting = progress { true } else { false }
+    }
+
     var canSubmit: Bool {
         progress == .answeringQuestions && !selectedClassTypes.selected.isEmpty && allQuestionsAnswered
     }
@@ -121,9 +125,10 @@ public final class EditLectureDiaryViewModel {
             if progress == .submitting(exitRequested: true) {
                 // The user left while the request was in flight; count it as an exit now that it failed.
                 logExit(step: .questions)
-            } else {
-                progress = previousProgress
+                // The screen is already gone, so do not surface the error (ErrorAlertHandler ignores cancellation).
+                throw CancellationError()
             }
+            progress = previousProgress
             throw error
         }
 
