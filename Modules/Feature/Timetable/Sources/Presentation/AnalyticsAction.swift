@@ -28,16 +28,16 @@ enum AnalyticsAction: AnalyticsLogEvent {
         }
     }
 
-    var parameters: [String: String]? {
+    var parameters: [String: AnalyticsParameterValue]? {
         switch self {
-        case let .searchLecture(parameter):
-            parameter.stringDictionary
-        case let .addToBookmark(parameter):
-            parameter.stringDictionary
-        case let .addToTimetable(parameter):
-            parameter.stringDictionary
-        case let .addToVacancy(parameter):
-            parameter.stringDictionary
+        case .searchLecture(let parameter):
+            parameter.stringDictionary.analyticsParameters
+        case .addToBookmark(let parameter):
+            parameter.stringDictionary.analyticsParameters
+        case .addToTimetable(let parameter):
+            parameter.stringDictionary.analyticsParameters
+        case .addToVacancy(let parameter):
+            parameter.stringDictionary.analyticsParameters
         }
     }
 }
@@ -68,7 +68,7 @@ enum LectureActionReferrer: Encodable, Sendable {
     func encode(to encoder: any Encoder) throws {
         var container = encoder.singleValueContainer()
         switch self {
-        case let .search(query):
+        case .search(let query):
             try container.encode("search=\(query)")
         case .lectureDetail:
             try container.encode("lectureDetail")

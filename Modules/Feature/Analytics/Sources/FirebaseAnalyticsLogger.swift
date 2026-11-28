@@ -15,7 +15,7 @@ public struct FirebaseAnalyticsLogger: AnalyticsLogger {
     public init() {}
 
     public func logEvent(_ event: any AnalyticsLogEvent) {
-        analytics.logEvent(event.eventName, parameters: event.parameters)
+        analytics.logEvent(event.eventName, parameters: event.parameters?.mapValues(\.sdkValue))
     }
 
     public func logScreen(_ screen: any AnalyticsLogEvent) {
@@ -25,7 +25,7 @@ public struct FirebaseAnalyticsLogger: AnalyticsLogger {
         analytics.logEvent(Constants.screenView, parameters: parameters)
 
         if let extraParameters = screen.parameters {
-            analytics.logEvent(screen.eventName, parameters: extraParameters)
+            analytics.logEvent(screen.eventName, parameters: extraParameters.mapValues(\.sdkValue))
         }
     }
 

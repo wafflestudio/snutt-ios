@@ -28,14 +28,14 @@ enum AnalyticsAction: AnalyticsLogEvent {
         }
     }
 
-    var parameters: [String: String]? {
+    var parameters: [String: AnalyticsParameterValue]? {
         switch self {
         case .diarySubmitted(let parameter):
             parameter.parameters
         case .diaryWriteExit(let parameter):
             parameter.parameters
         case .diaryAfterSubmit(let parameter):
-            parameter.stringDictionary
+            parameter.stringDictionary.analyticsParameters
         case .diaryFirstSectionDone:
             nil
         }
@@ -54,18 +54,19 @@ struct DiaryAfterSubmitParameter: Encodable, Sendable {
 /// Logged only after the server accepts the submission.
 struct DiarySubmittedParameter: Sendable, Equatable {
     /// Server ids of the selected class types. Display names may change, so ids are recorded.
-    /// Firebase truncates parameter values at 100 characters, so the count is recorded separately.
+    /// Firebase drops (not truncates) a parameter whose value exceeds 100 characters, so `activity_types` may be
+    /// missing when many types are selected. The count is recorded separately for that reason.
     let activityTypeIDs: [String]
     /// The comment body itself is never recorded.
     let hasComment: Bool
     let referrer: DiaryWriteReferrer
 
-    var parameters: [String: String] {
+    var parameters: [String: AnalyticsParameterValue] {
         [
-            "activity_types": activityTypeIDs.joined(separator: ","),
-            "activity_count": String(activityTypeIDs.count),
-            "has_comment": String(hasComment),
-            "referrer": referrer.rawValue,
+            "activity_types": .string(activityTypeIDs.joined(separator: ",")),
+            "activity_count": .int(activityTypeIDs.count),
+            "has_comment": .string(String(hasComment)),
+            "referrer": .string(referrer.rawValue),
         ]
     }
 }
@@ -81,10 +82,10 @@ struct DiaryWriteExitParameter: Sendable, Equatable {
     let step: Step
     let referrer: DiaryWriteReferrer
 
-    var parameters: [String: String] {
+    var parameters: [String: AnalyticsParameterValue] {
         [
-            "step": step.rawValue,
-            "referrer": referrer.rawValue,
+            "step": .string(step.rawValue),
+            "referrer": .string(referrer.rawValue),
         ]
     }
 }

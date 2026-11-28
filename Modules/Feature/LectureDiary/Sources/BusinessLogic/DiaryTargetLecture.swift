@@ -9,9 +9,7 @@
 import Foundation
 import TimetableInterface
 
-public struct DiaryTargetLecture: Sendable, Identifiable {
-
-    public let id = UUID()
+public struct DiaryTargetLecture: Sendable, Equatable {
     public let lectureID: LectureID
     public let lectureTitle: String
 

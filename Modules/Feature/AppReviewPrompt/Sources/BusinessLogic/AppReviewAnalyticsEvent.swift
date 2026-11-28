@@ -20,7 +20,7 @@ enum AppReviewAnalyticsEvent: AnalyticsLogEvent {
         }
     }
 
-    var parameters: [String: String]? {
+    var parameters: [String: AnalyticsParameterValue]? {
         nil
     }
 }

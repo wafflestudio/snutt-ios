@@ -13,30 +13,36 @@ import SharedUIComponents
 import SwiftUI
 import TimetableInterface
 
-public struct LectureDiaryWriteRoute: Sendable, Identifiable {
-    public let id = UUID()
-    public let lectureID: LectureID
-    public let lectureTitle: String
-    public let referrer: DiaryWriteReferrer
-
-    public init(lectureID: LectureID, lectureTitle: String, referrer: DiaryWriteReferrer) {
-        self.lectureID = lectureID
-        self.lectureTitle = lectureTitle
-        self.referrer = referrer
-    }
-}
-
 extension View {
     public func overlayLectureDiarySheet(
         _ item: Binding<LectureDiaryWriteRoute?>,
         onDismiss: @escaping () -> Void = {}
     ) -> some View {
-        fullScreenCover(item: item, onDismiss: onDismiss) { route in
-            EditLectureDiaryScene(
-                lectureID: route.lectureID,
-                lectureTitle: route.lectureTitle,
-                referrer: route.referrer
-            )
+        modifier(LectureDiarySheetModifier(item: item, onDismiss: onDismiss))
+    }
+}
+
+private struct LectureDiarySheetModifier: ViewModifier {
+    @Binding var item: LectureDiaryWriteRoute?
+    let onDismiss: () -> Void
+
+    /// The next lecture's diary, presented only after the current cover finishes dismissing.
+    @State private var pendingRoute: LectureDiaryWriteRoute?
+
+    func body(content: Content) -> some View {
+        content
+            .fullScreenCover(item: $item, onDismiss: handleDismiss) { route in
+                EditLectureDiaryScene(route: route) { nextRoute in
+                    pendingRoute = nextRoute
+                }
+            }
+    }
+
+    private func handleDismiss() {
+        onDismiss()
+        if let pendingRoute {
+            self.pendingRoute = nil
+            item = pendingRoute
         }
     }
 }
@@ -55,14 +61,14 @@ struct EditLectureDiaryScene: View {
     @State private var showNextSection = false
     @State private var detailQuestionPosition: Int?
 
-    public init(lectureID: LectureID, lectureTitle: String, referrer: DiaryWriteReferrer) {
+    /// Called with the next lecture's route before this screen dismisses, so the presenter can show it afterwards.
+    private let onWriteNext: (LectureDiaryWriteRoute) -> Void
+
+    init(route: LectureDiaryWriteRoute, onWriteNext: @escaping (LectureDiaryWriteRoute) -> Void = { _ in }) {
         _viewModel = State(
-            initialValue: EditLectureDiaryViewModel(
-                lectureID: lectureID,
-                lectureTitle: lectureTitle,
-                referrer: referrer
-            )
+            initialValue: EditLectureDiaryViewModel(target: route.target, referrer: route.referrer)
         )
+        self.onWriteNext = onWriteNext
     }
 
     private var isClassTypeConfirmEnabled: Bool {
@@ -113,13 +119,11 @@ struct EditLectureDiaryScene: View {
         }
         .onChange(of: showConfirmView) { _, isShowing in
             guard !isShowing else { return }
-            dismiss()
             switch actionAfterConfirm {
             case .writeNext(let nextLecture):
-                notificationCenter.post(
-                    NavigateToLectureDiaryMessage(
-                        lectureID: LectureID(rawValue: nextLecture.id),
-                        lectureTitle: nextLecture.title,
+                onWriteNext(
+                    LectureDiaryWriteRoute(
+                        target: .init(lectureID: LectureID(rawValue: nextLecture.id), lectureTitle: nextLecture.title),
                         referrer: .next
                     )
                 )
@@ -128,6 +132,7 @@ struct EditLectureDiaryScene: View {
             case nil:
                 break
             }
+            dismiss()
         }
     }
 
@@ -143,7 +148,7 @@ struct EditLectureDiaryScene: View {
         VStack(spacing: 0) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(LectureDiaryStrings.lectureDiaryEditHeaderTitle(viewModel.lectureTitle))
+                    Text(LectureDiaryStrings.lectureDiaryEditHeaderTitle(viewModel.target.lectureTitle))
                         .font(.systemFont(ofSize: 17, weight: .bold), lineHeightMultiple: 1.45)
 
                     Text(LectureDiaryStrings.lectureDiaryEditHeaderSubtitle)
@@ -329,6 +334,8 @@ extension EditLectureDiaryScene {
 }
 
 #Preview {
-    EditLectureDiaryScene(lectureID: "1", lectureTitle: "컴퓨터의 개념 및 실습", referrer: .push)
+    EditLectureDiaryScene(
+        route: .init(target: .init(lectureID: "1", lectureTitle: "컴퓨터의 개념 및 실습"), referrer: .push)
+    )
 }
 #endif

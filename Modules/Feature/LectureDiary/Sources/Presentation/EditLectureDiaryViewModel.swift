@@ -28,18 +28,15 @@ public final class EditLectureDiaryViewModel {
     private(set) var selectedAnswers: [String: Int] = [:]  // questionID -> answerIndex
     var extraComment: String = ""
 
-    let lectureID: LectureID
-    let lectureTitle: String
+    let target: DiaryTargetLecture
     let referrer: DiaryWriteReferrer
 
-    @ObservationIgnored private var hasReachedQuestions = false
-    @ObservationIgnored private var isExitLogged = false
-    private(set) var isSubmitting = false
+    private(set) var progress: WriteProgress = .selectingActivity
 
     var nextLecture: NextLecture? = nil
 
     var canSubmit: Bool {
-        !selectedClassTypes.selected.isEmpty && allQuestionsAnswered && !isSubmitting
+        progress == .answeringQuestions && !selectedClassTypes.selected.isEmpty && allQuestionsAnswered
     }
 
     private var allQuestionsAnswered: Bool {
@@ -49,9 +46,8 @@ public final class EditLectureDiaryViewModel {
         return questions.allSatisfy { selectedAnswers[$0.id] != nil }
     }
 
-    public init(lectureID: LectureID, lectureTitle: String, referrer: DiaryWriteReferrer) {
-        self.lectureID = lectureID
-        self.lectureTitle = lectureTitle
+    public init(target: DiaryTargetLecture, referrer: DiaryWriteReferrer) {
+        self.target = target
         self.referrer = referrer
     }
 
@@ -61,16 +57,19 @@ public final class EditLectureDiaryViewModel {
 
     func loadQuestionnaire() async {
         questionnaireState = .loading
-        hasReachedQuestions = true
 
         do {
             analyticsLogger.logEvent(AnalyticsAction.diaryFirstSectionDone)
             let questionnaire = try await repository.fetchQuestionnaire(
-                for: lectureID,
+                for: target.lectureID,
                 with: selectedClassTypes.selected
             )
             nextLecture = questionnaire.nextLecture
             questionnaireState = .loaded(questionnaire.questions.sorted { $0.id < $1.id })
+            // The questions step is reached only once they are shown.
+            if progress == .selectingActivity {
+                progress = .answeringQuestions
+            }
         } catch {
             questionnaireState = .failed
         }
@@ -89,37 +88,51 @@ public final class EditLectureDiaryViewModel {
     }
 
     func submitDiary() async throws {
-        // Throw rather than return so the caller does not show the confirm screen for a duplicate tap.
-        guard !isSubmitting else { throw CancellationError() }
-        isSubmitting = true
+        let previousProgress: WriteProgress
+        switch progress {
+        case .submitting, .finished:
+            // Throw rather than return so the caller does not show the confirm screen for a duplicate tap.
+            throw CancellationError()
+        case .selectingActivity, .answeringQuestions:
+            previousProgress = progress
+        }
+        progress = .submitting(exitRequested: false)
 
         let questionAnswers = selectedAnswers.map { questionID, answerIndex in
             QuestionAnswer(questionID: questionID, answerIndex: answerIndex)
         }
+        let hasComment = !extraComment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let selectedClassTypes = selectedClassTypes.selected
+        // Computed before the request so the log matches what was submitted even if the selection changes meanwhile.
+        let selectedClassTypeIDs = selectedClassTypes.compactMap { content in
+            classTypes.first { $0.content == content }?.id
+        }
 
         let submission = DiarySubmission(
-            lectureID: lectureID,
-            dailyClassTypes: selectedClassTypes.selected,
+            lectureID: target.lectureID,
+            dailyClassTypes: selectedClassTypes,
             questionAnswers: questionAnswers,
-            comment: extraComment.isEmpty ? nil : extraComment
+            comment: hasComment ? extraComment : nil
         )
 
         do {
             try await repository.submitDiary(submission)
         } catch {
-            // Stays true on success so the button cannot be tapped again before the confirm screen appears.
-            isSubmitting = false
+            if progress == .submitting(exitRequested: true) {
+                // The user left while the request was in flight; count it as an exit now that it failed.
+                logExit(step: .questions)
+            } else {
+                progress = previousProgress
+            }
             throw error
         }
 
-        let selectedClassTypeIDs = selectedClassTypes.selected.compactMap { content in
-            classTypes.first { $0.content == content }?.id
-        }
+        progress = .finished
         analyticsLogger.logEvent(
             AnalyticsAction.diarySubmitted(
                 .init(
                     activityTypeIDs: selectedClassTypeIDs,
-                    hasComment: submission.comment != nil,
+                    hasComment: hasComment,
                     referrer: referrer
                 )
             )
@@ -127,21 +140,36 @@ public final class EditLectureDiaryViewModel {
     }
 
     /// Logs `diary_write_exit` when the user leaves the write screen without submitting.
+    /// If a submission is in flight, the exit is logged only when that submission fails.
     func logExitWithoutSubmit() {
-        guard !isExitLogged else { return }
-        isExitLogged = true
-        analyticsLogger.logEvent(
-            AnalyticsAction.diaryWriteExit(
-                .init(
-                    step: hasReachedQuestions ? .questions : .activity,
-                    referrer: referrer
-                )
-            )
-        )
+        switch progress {
+        case .selectingActivity:
+            logExit(step: .activity)
+        case .answeringQuestions:
+            logExit(step: .questions)
+        case .submitting:
+            progress = .submitting(exitRequested: true)
+        case .finished:
+            return
+        }
+    }
+
+    private func logExit(step: DiaryWriteExitParameter.Step) {
+        progress = .finished
+        analyticsLogger.logEvent(AnalyticsAction.diaryWriteExit(.init(step: step, referrer: referrer)))
     }
 }
 
 extension EditLectureDiaryViewModel {
+    enum WriteProgress: Equatable {
+        case selectingActivity
+        case answeringQuestions
+        /// `exitRequested` is set when the user leaves while the request is in flight.
+        case submitting(exitRequested: Bool)
+        /// Submitted or exit logged. Nothing is logged or submitted after this.
+        case finished
+    }
+
     enum QuestionnaireState {
         case loading
         case loaded([QuestionItem])

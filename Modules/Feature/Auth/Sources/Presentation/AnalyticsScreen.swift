@@ -20,5 +20,5 @@ enum AnalyticsScreen: AnalyticsLogEvent {
         }
     }
 
-    var parameters: [String: String]? { nil }
+    var parameters: [String: AnalyticsParameterValue]? { nil }
 }

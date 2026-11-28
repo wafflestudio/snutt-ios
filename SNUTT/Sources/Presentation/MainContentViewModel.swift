@@ -116,8 +116,7 @@ final class MainContentViewModel {
             subscribing: notificationCenter.messages(of: NavigateToLectureDiaryMessage.self)
         ) { @MainActor viewModel, message in
             viewModel.diaryWriteRoute = .init(
-                lectureID: message.lectureID,
-                lectureTitle: message.lectureTitle,
+                target: .init(lectureID: message.lectureID, lectureTitle: message.lectureTitle),
                 referrer: message.referrer
             )
         }
