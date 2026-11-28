@@ -42,17 +42,13 @@ struct EvaluationDraft: Equatable, Sendable {
         isValidRating(rating) ? rating : nil
     }
 
-    var meetsMinimumContentLength: Bool {
-        Self.meetsMinimumContentLength(content)
-    }
-
     /// The length the server counts, which leaves out surrounding whitespace.
-    static func contentLength(of content: String) -> Int {
+    var contentLength: Int {
         content.trimmingCharacters(in: .whitespacesAndNewlines).count
     }
 
-    static func meetsMinimumContentLength(_ content: String) -> Bool {
-        contentLength(of: content) >= minimumContentLength
+    var meetsMinimumContentLength: Bool {
+        contentLength >= Self.minimumContentLength
     }
 
     /// A validated request, or `nil` while any required field is missing.

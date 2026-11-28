@@ -333,7 +333,7 @@ private struct EvaluationWriteContentEditor: View {
     @ScaledMetric private var editorHeight = 140.0
 
     var body: some View {
-        let contentLength = EvaluationDraft.contentLength(of: viewModel.content)
+        let draft = viewModel.draft
         VStack(alignment: .trailing, spacing: 8) {
             // A fixed-height editor scrolls inside itself to keep the caret visible while typing.
             PlaceholderTextEditor(
@@ -362,14 +362,14 @@ private struct EvaluationWriteContentEditor: View {
             }
             .animation(.smooth(duration: 0.2), value: isFocused)
 
-            Text(EvaluationsStrings.writeContentCounter(contentLength, EvaluationDraft.minimumContentLength))
+            Text(EvaluationsStrings.writeContentCounter(draft.contentLength, EvaluationDraft.minimumContentLength))
                 .font(.caption)
                 .monospacedDigit()
                 .foregroundStyle(
-                    contentLength >= EvaluationDraft.minimumContentLength ? EvaluationDesignColor.accent : .secondary
+                    draft.meetsMinimumContentLength ? EvaluationDesignColor.accent : .secondary
                 )
-                .contentTransition(.numericText(value: Double(contentLength)))
-                .animation(.default, value: contentLength)
+                .contentTransition(.numericText(value: Double(draft.contentLength)))
+                .animation(.default, value: draft.contentLength)
         }
         .padding(.bottom, 8)
     }
