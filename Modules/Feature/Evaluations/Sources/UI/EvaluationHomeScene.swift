@@ -32,7 +32,7 @@ public struct EvaluationHomeScene: View {
             ScrollView {
                 feedSkeleton
             }
-            .background(Color(uiColor: .systemBackground))
+            .background(EvaluationDesignColor.background)
             .navigationTitle(EvaluationsStrings.homeTitle)
             .navigationBarTitleDisplayMode(.inline)
             .searchable(
@@ -61,7 +61,7 @@ public struct EvaluationHomeScene: View {
             }
             .animation(.smooth(duration: 0.25), value: searchViewModel.isPresented)
             .analyticsScreen(.reviewSearch, condition: searchViewModel.isPresented)
-            .background(Color(uiColor: .systemBackground))
+            .background(EvaluationDesignColor.background)
             .navigationTitle(EvaluationsStrings.homeTitle)
             .navigationBarTitleDisplayMode(.inline)
             .searchable(

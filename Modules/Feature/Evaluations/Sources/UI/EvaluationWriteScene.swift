@@ -199,7 +199,7 @@ private struct EvaluationWriteForm: View {
                     .formSectionPadding()
                 }
             }
-            .background(Color(uiColor: .systemBackground))
+            .background(EvaluationDesignColor.background)
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: isContentFocused) { _, isFocused in
                 guard isFocused else { return }
@@ -346,7 +346,7 @@ private struct EvaluationWriteContentEditor: View {
             .accessibilityLabel(EvaluationsStrings.writeContentSection)
             .padding(14)
             .background(
-                Color(uiColor: .secondarySystemBackground),
+                EvaluationDesignColor.groupedBackground,
                 in: .rect(cornerRadius: 12, style: .continuous)
             )
             .overlay {

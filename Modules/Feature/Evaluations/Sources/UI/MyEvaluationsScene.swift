@@ -21,7 +21,7 @@ struct MyEvaluationsScene: View {
     var body: some View {
         content
             .animation(.defaultSpring, value: viewModel.evaluationsState)
-            .background(Color(uiColor: .systemBackground))
+            .background(EvaluationDesignColor.background)
             .navigationTitle(EvaluationsStrings.myEvaluationsTitle)
             .navigationBarTitleDisplayMode(.inline)
             .evaluationMenuActions(

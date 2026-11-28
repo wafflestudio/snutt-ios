@@ -17,7 +17,7 @@ extension View {
         } else {
             safeAreaInset(edge: .top, spacing: 0) {
                 content()
-                    .background(Color(uiColor: .systemBackground))
+                    .background(EvaluationDesignColor.background)
             }
         }
     }

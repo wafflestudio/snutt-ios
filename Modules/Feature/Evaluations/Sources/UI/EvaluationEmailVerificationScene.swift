@@ -70,7 +70,7 @@ struct EvaluationGateProgressView: View {
     var body: some View {
         ProgressView()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color(uiColor: .systemBackground))
+            .background(EvaluationDesignColor.background)
     }
 }
 
@@ -83,7 +83,7 @@ private struct EvaluationEmailVerificationCheckFailedView: View {
         NavigationStack {
             EvaluationLoadFailedView(retry: retry)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color(uiColor: .systemBackground))
+                .background(EvaluationDesignColor.background)
                 .toolbar {
                     if let onClose {
                         ToolbarItem(placement: .cancellationAction) {
@@ -129,7 +129,7 @@ struct EvaluationEmailVerificationScene: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(Color(uiColor: .systemBackground))
+            .background(EvaluationDesignColor.background)
             .safeAreaInset(edge: .bottom) {
                 submitButton
                     .padding(.horizontal, 20)
@@ -200,7 +200,7 @@ struct EvaluationEmailVerificationScene: View {
                     .frame(minWidth: 88, minHeight: 48)
                     .background(
                         viewModel.canRequestCode
-                            ? EvaluationDesignColor.accentBackground : Color(uiColor: .secondarySystemBackground),
+                            ? EvaluationDesignColor.accentBackground : EvaluationDesignColor.groupedBackground,
                         in: .rect(cornerRadius: 12, style: .continuous)
                     )
                 }
@@ -331,7 +331,7 @@ extension View {
             .padding(.horizontal, 14)
             .frame(minHeight: 48)
             .background(
-                Color(uiColor: .secondarySystemBackground),
+                EvaluationDesignColor.groupedBackground,
                 in: .rect(cornerRadius: 12, style: .continuous)
             )
             .overlay {

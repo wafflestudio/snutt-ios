@@ -59,7 +59,7 @@ struct EvaluationLectureDetailScene: View {
             }
         }
         .animation(.defaultSpring, value: viewModel.contentState)
-        .background(Color(uiColor: .systemBackground))
+        .background(EvaluationDesignColor.background)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             EvaluationWriteFloatingButton {
                 viewModel.writeRequest = EvaluationWriteRequest(lectureID: viewModel.lectureID)

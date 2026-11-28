@@ -60,7 +60,7 @@ struct EvaluationSeeAllScene: View {
             .padding(.vertical, 8)
         }
         .animation(.defaultSpring, value: viewModel.feedState)
-        .background(Color(uiColor: .systemBackground))
+        .background(EvaluationDesignColor.background)
         .navigationTitle(EvaluationsStrings.seeAllTitle)
         .navigationBarTitleDisplayMode(.inline)
         .loadTask(until: viewModel.feedState.value != nil) {
