@@ -18,6 +18,7 @@ just openapi-dev           # Download OpenAPI spec and generate code
 - **Always pass a scheme to `tuist build`.** Without one it builds every scheme.
 - **Run `tuist build` in the foreground, synchronously.** Never in the background.
 - OpenAPI output (`**/Generated/`) is gitignored. On a fresh checkout, if the build fails on missing generated types, run `just openapi-dev` first. Output locations: `APIClientInterface/Sources/Generated` (types), `APIClient/Sources/Generated` (client).
+- **Git worktrees don't include gitignored files.** If a build in a worktree fails on missing secrets (`XCConfigs/Dev.xcconfig`, `XCConfigs/Prod.xcconfig`, `SNUTT/Resources/GoogleServiceDebugInfo.plist`, `SNUTT/Resources/GoogleServiceReleaseInfo.plist`), copy them from the main worktree when they exist there. Regenerate everything else (OpenAPI `Generated/`, `.xcodeproj`, `Derived/`) instead of copying it.
 - A pre-commit hook runs swift-format (120 columns, 4-space indent, `.swift-format`).
 
 ### Schemes
