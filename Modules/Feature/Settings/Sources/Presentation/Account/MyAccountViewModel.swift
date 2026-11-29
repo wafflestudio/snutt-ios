@@ -40,6 +40,7 @@ final class MyAccountViewModel {
 
     private func fetchUser() async throws {
         let user = try await authRepository.fetchUser()
+        authState.set(.userID, value: user.id.rawValue)
         loadState = .loaded(user)
     }
 
