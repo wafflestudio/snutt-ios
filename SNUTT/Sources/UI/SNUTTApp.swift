@@ -1,6 +1,5 @@
 import Dependencies
 import FacebookCore
-import KakaoSDKAuth
 import KakaoSDKCommon
 import SharedUIComponents
 import SwiftUI
