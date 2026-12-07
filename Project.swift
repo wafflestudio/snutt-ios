@@ -470,8 +470,6 @@ let project = Project.app(
         .external(name: "Dependencies"),
         .external(name: "DependenciesAdditions"),
         .external(name: "FacebookCore"),
-        .external(name: "GoogleSignIn"),
-        .external(name: "KakaoSDKAuth"),
         .external(name: "KakaoSDKCommon"),
         .external(name: "OpenAPIRuntime"),
         .external(name: "OpenAPIURLSession"),
