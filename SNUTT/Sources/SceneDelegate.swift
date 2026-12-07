@@ -6,7 +6,6 @@
 //
 
 import Auth
-import FacebookCore
 import SwiftUI
 import Timetable
 import UIKit
@@ -18,16 +17,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
         guard let url = URLContexts.first?.url else { return }
 
-        if SocialAuthURLHandler.handle(url) {
-            return
-        } else if url.scheme?.hasPrefix("fb") == true {
-            ApplicationDelegate.shared.application(
-                UIApplication.shared,
-                open: url,
-                sourceApplication: nil,
-                annotation: [UIApplication.OpenURLOptionsKey.annotation]
-            )
-        } else {
+        if !SocialAuthURLHandler.handle(url) {
             NotificationCenter.default.post(
                 name: Notification.Name("openURL"),
                 object: nil,
