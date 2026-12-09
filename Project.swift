@@ -445,6 +445,12 @@ let project = Project.app(
         .external(name: "FirebaseCore"),
         .external(name: "FirebaseMessaging"),
         .external(name: "FirebaseAnalytics"),
+        .external(name: "Dependencies"),
+        .external(name: "DependenciesAdditions"),
+        .external(name: "FacebookCore"),
+        .external(name: "KakaoSDKCommon"),
+        .external(name: "OpenAPIRuntime"),
+        .external(name: "OpenAPIURLSession"),
     ],
     widgetDependencies: [
         .target(name: "TimetableInterface"),

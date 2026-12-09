@@ -5,9 +5,8 @@
 //  Copyright © 2026 wafflestudio.com. All rights reserved.
 //
 
+import Auth
 import FacebookCore
-import GoogleSignIn
-import KakaoSDKAuth
 import SwiftUI
 import Timetable
 import UIKit
@@ -19,8 +18,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
         guard let url = URLContexts.first?.url else { return }
 
-        if AuthApi.isKakaoTalkLoginUrl(url) {
-            _ = AuthController.handleOpenUrl(url: url)
+        if SocialAuthURLHandler.handle(url) {
+            return
         } else if url.scheme?.hasPrefix("fb") == true {
             ApplicationDelegate.shared.application(
                 UIApplication.shared,
@@ -28,8 +27,6 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                 sourceApplication: nil,
                 annotation: [UIApplication.OpenURLOptionsKey.annotation]
             )
-        } else if url.scheme?.contains("google") == true {
-            GIDSignIn.sharedInstance.handle(url)
         } else {
             NotificationCenter.default.post(
                 name: Notification.Name("openURL"),
