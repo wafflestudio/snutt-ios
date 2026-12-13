@@ -7,7 +7,7 @@
 
 import AuthInterface
 import Dependencies
-import DependenciesAdditions
+import DependenciesUtility
 import Foundation
 
 /// Runs app-level migrations in order and records the last completed version.

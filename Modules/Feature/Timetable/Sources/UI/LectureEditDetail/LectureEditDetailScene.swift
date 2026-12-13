@@ -6,7 +6,7 @@
 //
 
 import AppReviewPromptInterface
-import DependenciesAdditions
+import Dependencies
 import DependenciesUtility
 import MemberwiseInit
 import ReviewsInterface
@@ -15,10 +15,9 @@ import SwiftUI
 import ThemesInterface
 import TimetableInterface
 import TimetableUIComponents
+import UIKitUtility
 
 struct LectureEditDetailScene: View {
-    @Dependency(\.application) var application
-
     @State var viewModel: LectureEditDetailViewModel
     @State var editMode: EditMode
     @State private var isMapViewOpened: Bool = true
@@ -111,7 +110,7 @@ struct LectureEditDetailScene: View {
                     let updatedTimetable = try await viewModel.resetLecture()
                     try timetableViewModel.setCurrentTimetable(updatedTimetable)
                     editMode = .inactive
-                    application.dismissKeyboard()
+                    UIApplication.dismissKeyboard()
                 }
             }
         } message: {

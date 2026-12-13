@@ -15,7 +15,7 @@ public struct NotificationsListScene: View {
     @State private var viewModel = NotificationsViewModel()
     @State private var scrolledID: String?
     @Environment(\.errorAlertHandler) private var errorAlertHandler
-    @Dependency(\.application) private var application
+    @Dependency(\.openURL) private var openURL
 
     public var body: some View {
         ScrollView {
@@ -25,7 +25,7 @@ public struct NotificationsListScene: View {
                         .onTapGesture {
                             if let link = notification.deeplink {
                                 Task {
-                                    await application.open(link)
+                                    await openURL(link)
                                 }
                             }
                         }

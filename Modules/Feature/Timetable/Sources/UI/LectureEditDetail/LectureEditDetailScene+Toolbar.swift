@@ -6,10 +6,11 @@
 //
 
 import Dependencies
-import DependenciesAdditions
+import DependenciesUtility
 import SharedUIComponents
 import SwiftUI
 import TimetableInterface
+import UIKitUtility
 
 extension LectureEditDetailScene {
     struct ToolbarOptions: OptionSet {
@@ -34,7 +35,7 @@ extension LectureEditDetailScene {
             options.insert(.cancelButton)
         case .create:
             options.insert(.cancelButton)
-        case let .preview(previewOptions, _) where previewOptions.contains(.showDismissButton):
+        case .preview(let previewOptions, _) where previewOptions.contains(.showDismissButton):
             options.insert(.cancelButton)
         default:
             break
@@ -62,7 +63,7 @@ extension LectureEditDetailScene {
         case .create:
             options.insert(.saveButton)
 
-        case let .preview(previewOptions, _):
+        case .preview(let previewOptions, _):
             // preview 모드에서는 previewOptions에 따라 액션 버튼만 표시
             // preview 모드에서는 edit/save 버튼 없음
             if !isCustomLecture, previewOptions.contains(.showToolbarActions) {
@@ -248,6 +249,6 @@ extension LectureEditDetailScene {
     func cancelEditing() {
         viewModel.cancelEdit()
         editMode = .inactive
-        application.dismissKeyboard()
+        UIApplication.dismissKeyboard()
     }
 }

@@ -5,27 +5,42 @@
 //  Copyright © 2026 wafflestudio.com. All rights reserved.
 //
 
-import DependenciesAdditions
+import Dependencies
 import Foundation
+
+extension DependencyValues {
+    public var notificationCenter: NotificationCenter {
+        get { self[NotificationCenterKey.self] }
+        set { self[NotificationCenterKey.self] = newValue }
+    }
+}
+
+private enum NotificationCenterKey: DependencyKey {
+    static let liveValue = NotificationCenter.default
+    static var testValue: NotificationCenter { NotificationCenter() }
+}
 
 extension NotificationCenter {
     public protocol TypedMessage: Sendable {
         static var name: Notification.Name { get }
     }
-}
 
-extension NotificationCenter.Dependency {
-    public func messages<Message: NotificationCenter.TypedMessage>(of messageType: Message.Type) -> AsyncStream<Message>
-    {
-        notifications(named: messageType.name)
-            .compactMap {
-                $0.userInfo?[messageType.name] as? Message
+    public func messages<Message: TypedMessage>(of messageType: Message.Type) -> AsyncStream<Message> {
+        AsyncStream(bufferingPolicy: .bufferingNewest(0)) { continuation in
+            let observer = addObserver(forName: messageType.name, object: nil, queue: nil) { notification in
+                if let message = notification.userInfo?[messageType.name] as? Message {
+                    continuation.yield(message)
+                }
             }
-            .eraseToStream()
+            let token = UncheckedSendable(observer)
+            continuation.onTermination = { [weak self] _ in
+                self?.removeObserver(token.value)
+            }
+        }
     }
 
-    public func post<Message: NotificationCenter.TypedMessage>(_ message: Message) {
+    public func post<Message: TypedMessage>(_ message: Message) {
         let name = type(of: message).name
-        self.post(name: name, userInfo: [name: message])
+        post(name: name, object: nil, userInfo: [name: message])
     }
 }
