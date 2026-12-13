@@ -18,9 +18,6 @@ let packageSettings = PackageSettings(
         "SwiftUIIntrospect": .framework,
         "Spyable": .framework,
         "MemberwiseInit": .framework,
-        "DependenciesAdditions": .framework,
-        "DependenciesAdditionsBasics": .framework,
-        "UserDefaultsDependency": .framework,
         "IssueReporting": .framework,
         "OpenAPIRuntime": .framework,
         "OpenAPIURLSession": .framework,
@@ -41,8 +38,7 @@ let packageSettings = PackageSettings(
 let package = Package(
     name: "SNUTT",
     dependencies: [
-        // 1.10.0 adds a built-in `\.notificationCenter` that clashes with swift-dependencies-additions,
-        // and 1.17.0 drops the XCTestDynamicOverlay re-export that swift-dependencies-additions relies on
+        // 1.10.0 adds a built-in `\.notificationCenter` that clashes with the one in DependenciesUtility.
         .package(url: "https://github.com/pointfreeco/swift-dependencies", "1.7.0"..<"1.10.0"),
         .package(url: "https://github.com/apple/swift-openapi-runtime", from: "1.4.0"),
         .package(url: "https://github.com/apple/swift-openapi-urlsession", from: "1.0.1"),
@@ -53,7 +49,6 @@ let package = Package(
         .package(url: "https://github.com/SnapKit/SnapKit.git", .upToNextMajor(from: "5.7.1")),
         .package(url: "https://github.com/Matejkob/swift-spyable", .upToNextMajor(from: "0.8.0")),
         .package(url: "https://github.com/gohanlon/swift-memberwise-init-macro", from: "0.5.2"),
-        .package(url: "https://github.com/tgrapperon/swift-dependencies-additions", branch: "xcode26"),
         .package(url: "https://github.com/siteline/swiftui-introspect", from: "26.0.0"),
         .package(url: "https://github.com/firebase/firebase-ios-sdk", .upToNextMajor(from: "11.9.0")),
         .package(url: "https://github.com/google/GoogleSignIn-iOS", from: "7.0.0"),

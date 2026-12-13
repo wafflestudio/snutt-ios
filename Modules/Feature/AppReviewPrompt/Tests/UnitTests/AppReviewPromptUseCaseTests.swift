@@ -8,7 +8,7 @@
 import AnalyticsInterface
 import Clocks
 import Dependencies
-import DependenciesAdditions
+import DependenciesUtility
 import Foundation
 import Testing
 
@@ -139,9 +139,6 @@ private func withTestDependencies(
         $0.date = .init { now }
         $0.bundleInfo = .init(
             bundleIdentifier: "com.wafflestudio.snutt",
-            name: "SNUTT",
-            displayName: "SNUTT",
-            spokenName: "SNUTT",
             shortVersion: version,
             version: "1"
         )

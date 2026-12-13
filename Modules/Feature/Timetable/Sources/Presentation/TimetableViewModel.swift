@@ -8,7 +8,7 @@
 import APIClientInterface
 import Combine
 import Dependencies
-import DependenciesAdditions
+import DependenciesUtility
 import Foundation
 import Observation
 import SharedUIComponents

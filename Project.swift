@@ -31,7 +31,6 @@ let project = Project.app(
                 .target(name: "SharedUIMapKit"),
                 .external(name: "Dependencies"),
                 .external(name: "SnapKit"),
-                .external(name: "DependenciesAdditions"),
                 .external(name: "MemberwiseInit"),
                 .external(name: "Spyable"),
                 .external(name: "Tagged"),
@@ -63,7 +62,6 @@ let project = Project.app(
                 .target(name: "FoundationUtility"),
                 .target(name: "SharedAppMetadata"),
                 .external(name: "Dependencies"),
-                .external(name: "DependenciesAdditions"),
                 .external(name: "MemberwiseInit"),
                 .external(name: "KakaoSDKCommon"),
                 .external(name: "KakaoSDKAuth"),
@@ -95,7 +93,6 @@ let project = Project.app(
             testDependencies: [
                 .external(name: "Clocks"),
                 .external(name: "Dependencies"),
-                .external(name: "DependenciesAdditions"),
             ]
         ),
         .module(
@@ -431,7 +428,6 @@ let project = Project.app(
             category: .shared(ui: false),
             dependencies: [
                 .external(name: "Dependencies"),
-                .external(name: "DependenciesAdditions"),
                 .target(name: "DependenciesUtility"),
             ]
         ),
@@ -441,7 +437,6 @@ let project = Project.app(
             category: .utility(ui: false),
             dependencies: [
                 .external(name: "Dependencies"),
-                .external(name: "DependenciesAdditions"),
                 .sdk(name: "WidgetKit", type: .framework),
             ]
         ),
@@ -468,7 +463,6 @@ let project = Project.app(
         .external(name: "FirebaseMessaging"),
         .external(name: "FirebaseAnalytics"),
         .external(name: "Dependencies"),
-        .external(name: "DependenciesAdditions"),
         .external(name: "FacebookCore"),
         .external(name: "KakaoSDKCommon"),
         .external(name: "OpenAPIRuntime"),
@@ -481,7 +475,6 @@ let project = Project.app(
         .target(name: "FoundationUtility"),
         .target(name: "DependenciesUtility"),
         .external(name: "Dependencies"),
-        .external(name: "DependenciesAdditions"),
         .external(name: "MemberwiseInit"),
     ],
     deploymentTargets: .iOS("17.0.0")

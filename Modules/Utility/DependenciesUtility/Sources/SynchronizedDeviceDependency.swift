@@ -1,5 +1,4 @@
 import Dependencies
-import DependenciesAdditions
 import Foundation
 import UIKit.UIDevice
 
@@ -11,83 +10,16 @@ extension DependencyValues {
 }
 
 enum SynchronizedDeviceKey: DependencyKey {
-    public static var liveValue: SynchronizedDevice {
-        .current
-    }
-
-    public static var testValue: SynchronizedDevice {
-        .unimplemented
-    }
-
-    static var previewValue: SynchronizedDevice {
-        .current
-    }
+    static var liveValue: SynchronizedDevice { SynchronizedDevice() }
 }
 
-public struct SynchronizedDevice: Sendable, ConfigurableProxy {
-    public var _implementation: Implementation
-
-    public struct Implementation: Sendable {
-        @ReadOnlyProxy public var name: String
-        @ReadOnlyProxy public var modelName: String
-        @ReadOnlyProxy public var systemName: String
-        @ReadOnlyProxy public var systemVersion: String
-        @ReadOnlyProxy public var identifierForVendor: String?
-    }
-
-    public var name: String {
-        _implementation.name
-    }
-
-    public var modelName: String {
-        _implementation.modelName
-    }
-
-    public var systemName: String {
-        _implementation.systemName
-    }
-
-    public var systemVersion: String {
-        _implementation.systemVersion
-    }
-
-    public var identifierForVendor: String? {
-        _implementation.identifierForVendor
-    }
-
-    public nonisolated static var current: SynchronizedDevice {
-        .init(
-            _implementation: .init(
-                name: .init {
-                    runOnMain { UIDevice.current.name }
-                },
-                modelName: .init {
-                    runOnMain { deviceModelName() }
-                },
-                systemName: .init {
-                    runOnMain { UIDevice.current.systemName }
-                },
-                systemVersion: .init {
-                    runOnMain { UIDevice.current.systemVersion }
-                },
-                identifierForVendor: .init {
-                    runOnMain { UIDevice.current.identifierForVendor?.uuidString }
-                }
-            )
-        )
-    }
-
-    public nonisolated static var unimplemented: SynchronizedDevice {
-        .init(
-            _implementation: .init(
-                name: .unimplemented(#"@Dependency(\.syncDevice.name)"#, placeholder: ""),
-                modelName: .unimplemented(#"@Dependency(\.syncDevice.modelName)"#, placeholder: ""),
-                systemName: .unimplemented(#"@Dependency(\.syncDevice.systemName)"#, placeholder: ""),
-                systemVersion: .unimplemented(#"@Dependency(\.syncDevice.systemVersion)"#, placeholder: ""),
-                identifierForVendor: .unimplemented(#"@Dependency(\.syncDevice.identifierForVendor)"#, placeholder: "")
-            )
-        )
-    }
+/// Reads `UIDevice` on the main thread, so it can be read from any thread.
+public struct SynchronizedDevice: Sendable {
+    public var name: String { Self.runOnMain { UIDevice.current.name } }
+    public var modelName: String { Self.runOnMain { Self.deviceModelName() } }
+    public var systemName: String { Self.runOnMain { UIDevice.current.systemName } }
+    public var systemVersion: String { Self.runOnMain { UIDevice.current.systemVersion } }
+    public var identifierForVendor: String? { Self.runOnMain { UIDevice.current.identifierForVendor?.uuidString } }
 }
 
 extension SynchronizedDevice {

@@ -8,7 +8,6 @@
 import AuthInterface
 import Combine
 import Dependencies
-import DependenciesAdditions
 import DependenciesUtility
 import Foundation
 import os

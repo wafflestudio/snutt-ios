@@ -5,7 +5,6 @@
 //  Copyright © 2026 wafflestudio.com. All rights reserved.
 //
 
-import DependenciesAdditions
 import Foundation
 
 extension UserDefaults.Dependency {
