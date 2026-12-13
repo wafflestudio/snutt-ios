@@ -51,8 +51,7 @@ extension UserDefaults {
         }
 
         public func dataValues(forKey key: String) -> AsyncStream<Data?> {
-            let defaults = defaults
-            return AsyncStream { continuation in
+            AsyncStream { continuation in
                 let observer = KeyObserver { continuation.yield($0.data(forKey: key)) }
                 defaults.value.addObserver(observer, forKeyPath: key, options: [.initial, .new], context: nil)
                 continuation.onTermination = { _ in
