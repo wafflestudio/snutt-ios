@@ -15,9 +15,7 @@ enum SynchronizedDeviceKey: DependencyKey {
 
 /// Reads `UIDevice` on the main thread, so it can be read from any thread.
 public struct SynchronizedDevice: Sendable {
-    public var name: String { Self.runOnMain { UIDevice.current.name } }
     public var modelName: String { Self.runOnMain { Self.deviceModelName() } }
-    public var systemName: String { Self.runOnMain { UIDevice.current.systemName } }
     public var systemVersion: String { Self.runOnMain { UIDevice.current.systemVersion } }
     public var identifierForVendor: String? { Self.runOnMain { UIDevice.current.identifierForVendor?.uuidString } }
 }
