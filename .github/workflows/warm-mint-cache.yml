@@ -1,0 +1,50 @@
+name: Warm Mint Cache
+
+# PR runs can only restore caches saved on their own PR or on master, and SNUTT CI only runs on PRs.
+# Saving the Mint cache on master lets every PR's first run reuse it.
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+env:
+  # Keep in sync with snutt-ci.yml: the cache key below must match its "Cache Mint packages" step.
+  XCODE_VERSION: "27.1"
+
+jobs:
+  warm:
+    runs-on: xcode-27
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Mint cache
+        id: lookup
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.mint
+          key: mint-${{ runner.os }}-xcode-${{ env.XCODE_VERSION }}-${{ hashFiles('Scripts/OpenAPIGenerator.sh') }}
+          lookup-only: true
+
+      - name: Setup Xcode
+        if: steps.lookup.outputs.cache-hit != 'true'
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: ${{ env.XCODE_VERSION }}
+
+      - name: Build swift-openapi-generator
+        if: steps.lookup.outputs.cache-hit != 'true'
+        run: |
+          brew install mint
+          mint install apple/swift-openapi-generator
+
+      - name: Save Mint cache
+        if: steps.lookup.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.mint
+          key: ${{ steps.lookup.outputs.cache-primary-key }}
