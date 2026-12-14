@@ -6,23 +6,20 @@ import ProjectDescription
 import ProjectDescriptionHelpers
 
 let packageSettings = PackageSettings(
-    // Customize the product types for specific package product
-    // Default is .staticFramework
-    // productTypes: ["Alamofire": .framework,]
+    // Packages are static by default. A static package linked into more than one binary is copied into each,
+    // along with its singletons, so `tuist generate` fails when that happens (see `warningsAsErrors` in Tuist.swift).
+    // When it does, first check that the new link is needed. If it is, add the reported target here.
     productTypes: [
         "Dependencies": .framework,
         "Clocks": .framework,
         "ConcurrencyExtras": .framework,
-        "CombineSchedulers": .framework,
-        "XCTestDynamicOverlay": .framework,
         "SwiftUIIntrospect": .framework,
-        "Spyable": .framework,
-        "MemberwiseInit": .framework,
         "IssueReporting": .framework,
         "OpenAPIRuntime": .framework,
         "OpenAPIURLSession": .framework,
         "HTTPTypes": .framework,
         "SnapKit": .framework,
+        "FacebookCore": .framework,
         "KakaoSDKCommon": .framework,
         "Alamofire": .framework,
         "DequeModule": .framework,
