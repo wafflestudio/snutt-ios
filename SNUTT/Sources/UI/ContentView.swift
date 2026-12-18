@@ -23,7 +23,9 @@ struct ContentView: View {
 
     var body: some View {
         VStack {
-            if viewModel.isAuthenticated {
+            if let notice = viewModel.configs.notice, notice.visible {
+                NoticeScene(title: notice.title, content: notice.content)
+            } else if viewModel.isAuthenticated {
                 MainContentView()
                     .transition(.identity)
             } else {

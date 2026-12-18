@@ -122,3 +122,6 @@
 // MARK: Common
 "save" = "Save";
 "confirm" = "Confirm";
+
+// MARK: Notice
+"notice.send.feedback" = "Send Feedback";
