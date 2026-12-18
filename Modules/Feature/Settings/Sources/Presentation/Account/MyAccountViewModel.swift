@@ -64,7 +64,8 @@ final class MyAccountViewModel {
     }
 
     func changePassword(oldPassword: String, newPassword: String) async throws {
-        _ = try await authRepository.changePassword(oldPassword: oldPassword, newPassword: newPassword)
+        let snuttToken = try await authRepository.changePassword(oldPassword: oldPassword, newPassword: newPassword)
+        authState.set(.accessToken, value: snuttToken.accessToken)
     }
 }
 
