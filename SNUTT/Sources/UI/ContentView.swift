@@ -20,6 +20,7 @@ struct ContentView: View {
     @State private var viewModel = ContentViewModel()
     @AppStorage(AppStorageKeys.preferredColorScheme) private var selectedColorScheme: ColorSchemeSelection = .system
     @Environment(\.errorAlertHandler) private var errorAlertHandler
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         VStack {
@@ -42,6 +43,10 @@ struct ContentView: View {
             errorAlertHandler.withAlert {
                 try await viewModel.loadConfigs()
             }
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            guard newPhase == .active else { return }
+            Task { try? await viewModel.loadConfigs() }
         }
         #if DEBUG
         .observeNetworkLogsGesture()
