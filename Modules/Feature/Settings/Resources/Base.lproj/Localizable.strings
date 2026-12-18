@@ -122,3 +122,6 @@
 // MARK: 공통
 "save" = "저장";
 "confirm" = "확인";
+
+// MARK: 점검 공지
+"notice.send.feedback" = "문의사항 보내기";

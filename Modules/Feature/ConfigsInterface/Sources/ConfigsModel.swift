@@ -49,8 +49,8 @@ extension ConfigsModel {
     }
 
     public struct NoticeViewInfo: Codable, Sendable {
-        let title: String
-        let content: String
-        let visible: Bool
+        public let title: String
+        public let content: String
+        public let visible: Bool
     }
 }
