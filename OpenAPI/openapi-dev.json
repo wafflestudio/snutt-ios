@@ -255,6 +255,21 @@
         },
         "type" : "object"
       },
+      "ColorSetV2" : {
+        "properties" : {
+          "backgroundColor" : {
+            "type" : "string"
+          },
+          "foregroundColor" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "backgroundColor",
+          "foregroundColor"
+        ],
+        "type" : "object"
+      },
       "ConfigResponse" : {
         "properties" : {
           "data" : {
@@ -357,6 +372,42 @@
           "semester",
           "updated_at",
           "year"
+        ],
+        "type" : "object"
+      },
+      "CursorPageThemePublicationResponse" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ThemePublicationResponse"
+            },
+            "type" : "array"
+          },
+          "cursor" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "last" : {
+            "type" : "boolean"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalCount" : {
+            "format" : "int64",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required" : [
+          "content",
+          "last",
+          "size"
         ],
         "type" : "object"
       },
@@ -1890,6 +1941,25 @@
         ],
         "type" : "object"
       },
+      "ThemeAddRequest" : {
+        "properties" : {
+          "colors" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ColorSetV2"
+            },
+            "type" : "array"
+          },
+          "name" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "colors",
+          "name"
+        ],
+        "type" : "object"
+      },
       "ThemeMarketInfoDto" : {
         "properties" : {
           "authorName" : {
@@ -1910,6 +1980,26 @@
         ],
         "type" : "object"
       },
+      "ThemeModifyRequest" : {
+        "properties" : {
+          "colors" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ColorSetV2"
+            },
+            "type" : [
+              "array",
+              "null"
+            ]
+          },
+          "name" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type" : "object"
+      },
       "ThemeOrigin" : {
         "properties" : {
           "authorId" : {
@@ -1922,6 +2012,130 @@
         "required" : [
           "authorId",
           "originId"
+        ],
+        "type" : "object"
+      },
+      "ThemePublicationResponse" : {
+        "properties" : {
+          "authorAnonymous" : {
+            "type" : "boolean"
+          },
+          "authorId" : {
+            "format" : "int64",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
+          "authorNickname" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "colors" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ColorSetV2"
+            },
+            "type" : "array"
+          },
+          "downloadCount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "isMine" : {
+            "description" : "현재 사용자가 게시한 게시물인지. 익명 게시물은 authorId가 null이므로 이 값으로 판단한다",
+            "type" : "boolean"
+          },
+          "listed" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "authorAnonymous",
+          "colors",
+          "downloadCount",
+          "id",
+          "isMine",
+          "listed",
+          "name"
+        ],
+        "type" : "object"
+      },
+      "ThemePublishRequest" : {
+        "properties" : {
+          "authorAnonymous" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "authorAnonymous",
+          "name"
+        ],
+        "type" : "object"
+      },
+      "ThemeResponse" : {
+        "properties" : {
+          "builtinCode" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "colors" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ColorSetV2"
+            },
+            "type" : "array"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "isDefault" : {
+            "type" : "boolean"
+          },
+          "kind" : {
+            "enum" : [
+              "BUILTIN",
+              "CUSTOM",
+              "DOWNLOADED"
+            ],
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "publication" : {
+            "$ref" : "#/components/schemas/ThemePublicationResponse",
+            "description" : "CUSTOM 테마를 현재 게시 중이면 그 게시물. 게시 취소는 이 게시물 id로 한다"
+          },
+          "publicationId" : {
+            "description" : "DOWNLOADED 테마의 원본 게시물 id. CUSTOM 테마의 게시 여부는 publication을 본다",
+            "format" : "int64",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required" : [
+          "colors",
+          "id",
+          "isDefault",
+          "kind",
+          "name"
         ],
         "type" : "object"
       },
@@ -6933,6 +7147,484 @@
         },
         "tags" : [
           "vacancy-notification-controller"
+        ]
+      }
+    },
+    "/v2/theme-publications" : {
+      "get" : {
+        "operationId" : "getPublications",
+        "parameters" : [
+          {
+            "in" : "query",
+            "name" : "cursor",
+            "required" : false,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "query",
+            "required" : false,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CursorPageThemePublicationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "theme-publication-controller"
+        ]
+      }
+    },
+    "/v2/theme-publications/{publicationId}" : {
+      "delete" : {
+        "operationId" : "unpublishTheme",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "publicationId",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "theme-publication-controller"
+        ]
+      },
+      "get" : {
+        "operationId" : "getPublication",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "publicationId",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ThemePublicationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "theme-publication-controller"
+        ]
+      }
+    },
+    "/v2/theme-publications/{publicationId}/download" : {
+      "post" : {
+        "operationId" : "downloadThemeV2",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "publicationId",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ThemeResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "theme-publication-controller"
+        ]
+      }
+    },
+    "/v2/theme-publications/friends" : {
+      "get" : {
+        "operationId" : "getFriendsPublications",
+        "parameters" : [
+          {
+            "in" : "query",
+            "name" : "cursor",
+            "required" : false,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CursorPageThemePublicationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "theme-publication-controller"
+        ]
+      }
+    },
+    "/v2/theme-publications/me" : {
+      "get" : {
+        "operationId" : "getMyPublications",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ThemePublicationResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "theme-publication-controller"
+        ]
+      }
+    },
+    "/v2/themes" : {
+      "get" : {
+        "operationId" : "getThemesV2",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ThemeResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "theme-controller"
+        ]
+      },
+      "post" : {
+        "operationId" : "addThemeV2",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ThemeAddRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ThemeResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "theme-controller"
+        ]
+      }
+    },
+    "/v2/themes/{themeId}" : {
+      "delete" : {
+        "operationId" : "deleteThemeV2",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "themeId",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ThemeResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "theme-controller"
+        ]
+      },
+      "get" : {
+        "operationId" : "getThemeV2",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "themeId",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ThemeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "theme-controller"
+        ]
+      },
+      "patch" : {
+        "operationId" : "modifyThemeV2",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "themeId",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ThemeModifyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ThemeResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "theme-controller"
+        ]
+      }
+    },
+    "/v2/themes/{themeId}/copy" : {
+      "post" : {
+        "operationId" : "copyThemeV2",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "themeId",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ThemeResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "theme-controller"
+        ]
+      }
+    },
+    "/v2/themes/{themeId}/default" : {
+      "delete" : {
+        "operationId" : "unsetDefaultV2",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "themeId",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ThemeResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "theme-controller"
+        ]
+      },
+      "post" : {
+        "operationId" : "setDefaultV2",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "themeId",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ThemeResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "theme-controller"
+        ]
+      }
+    },
+    "/v2/themes/{themeId}/publish" : {
+      "post" : {
+        "operationId" : "publishThemeV2",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "themeId",
+            "required" : true,
+            "schema" : {
+              "format" : "int64",
+              "type" : "integer"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ThemePublishRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ThemePublicationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "theme-controller"
         ]
       }
     }

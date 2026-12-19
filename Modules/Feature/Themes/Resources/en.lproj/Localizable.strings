@@ -21,6 +21,33 @@
 
 /* Theme Market Scene */
 "market.title" = "Theme Market";
+"market.tab.download" = "Download";
+"market.tab.my" = "Upload My Theme";
+"market.search.prompt" = "Search themes";
+"market.search.empty.title" = "No Matching Themes";
+"market.search.empty.description" = "Try searching by theme name or author nickname.";
+"market.best" = "Best";
+"market.friends" = "Used by Friends";
+"market.empty" = "No themes yet";
+"market.seeAll" = "See All";
+"market.anonymous" = "Anonymous";
+"market.my.title" = "My Custom Themes";
+"market.my.empty" = "You haven't made any custom themes yet.";
+"market.my.footer" = "Create new themes in More > Timetable Theme and apply them to each timetable.";
+"market.my.published" = "Published";
+"market.detail.download.title" = "Download Theme";
+"market.detail.publish.title" = "Upload My Theme";
+"market.detail.unpublish.title" = "My Uploaded Theme";
+"market.detail.download.action" = "Add";
+"market.detail.publish.action" = "Upload";
+"market.detail.unpublish.action" = "Remove";
+"market.detail.anonymous" = "Upload Anonymously";
+"market.detail.download.confirm" = "Download this theme?";
+"market.detail.publish.confirm" = "Upload the theme '%@'?";
+"market.detail.unpublish.confirm" = "Remove the theme '%@' from the market?";
+"market.detail.download.done" = "Theme downloaded";
+"market.detail.publish.done" = "Theme uploaded";
+"market.detail.unpublish.done" = "Theme removed";
 
 /* Theme Settings Scene */
 "settings.title" = "Timetable Theme";
