@@ -35,6 +35,15 @@ public struct ErrorDecodingMiddleware: ClientMiddleware {
         if let unknownError = ClientUnknownServerError(jsonData: jsonData) {
             throw unknownError
         }
+        // v2 API response
+        if response.status.code >= 400, let detail = jsonData["detail"] as? String {
+            throw ClientUnknownServerError(
+                errorCode: response.status.code,
+                errorDescription: jsonData["title"] as? String,
+                failureReason: detail,
+                recoverySuggestion: nil
+            )
+        }
         return (response, HTTPBody(data))
     }
 }
