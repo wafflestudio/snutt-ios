@@ -11,6 +11,7 @@ public struct InfoPlist {
             "UILaunchStoryboardName": "LaunchScreen",
             "API_SERVER_URL": "https://$(API_SERVER_URL)",
             "API_KEY": "$(API_KEY)",
+            "CLIENT_KEY": "$(CLIENT_KEY)",
             "SNUEV_WEB_URL": "https://$(SNUEV_WEB_URL)",
             "THEME_WEB_URL": "https://$(THEME_WEB_URL)",
             "KAKAO_APP_KEY": "$(KAKAO_APP_KEY)",
