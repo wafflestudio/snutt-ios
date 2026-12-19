@@ -21,6 +21,33 @@
 
 /* Theme Market Scene */
 "market.title" = "테마 마켓";
+"market.tab.download" = "테마 다운로드";
+"market.tab.my" = "내 테마 올리기";
+"market.search.prompt" = "테마를 검색해보세요";
+"market.search.empty.title" = "일치하는 테마가 없습니다";
+"market.search.empty.description" = "테마명이나 등록자 닉네임으로 검색해보세요.";
+"market.best" = "Best";
+"market.friends" = "친구가 쓰고있어요";
+"market.empty" = "아직 올라온 테마가 없어요";
+"market.seeAll" = "전체 보기";
+"market.anonymous" = "익명";
+"market.my.title" = "나의 커스텀 테마";
+"market.my.empty" = "만든 커스텀 테마가 아직 없어요.";
+"market.my.footer" = "더보기 > 시간표 테마에서 새로운 테마를 만들고, 개별 시간표에서 적용할 수 있어요.";
+"market.my.published" = "게시 중";
+"market.detail.download.title" = "테마 다운로드";
+"market.detail.publish.title" = "내 테마 올리기";
+"market.detail.unpublish.title" = "내가 올린 테마";
+"market.detail.download.action" = "담기";
+"market.detail.publish.action" = "등록";
+"market.detail.unpublish.action" = "내리기";
+"market.detail.anonymous" = "익명으로 올리기";
+"market.detail.download.confirm" = "해당 테마를 다운로드 하시겠습니까?";
+"market.detail.publish.confirm" = "'%@' 테마를 등록하시겠습니까?";
+"market.detail.unpublish.confirm" = "'%@' 테마를 내리시겠습니까?";
+"market.detail.download.done" = "테마 다운로드가 완료되었습니다";
+"market.detail.publish.done" = "테마 등록이 완료되었습니다";
+"market.detail.unpublish.done" = "테마 내리기가 완료되었습니다";
 
 /* Theme Settings Scene */
 "settings.title" = "시간표 테마";
