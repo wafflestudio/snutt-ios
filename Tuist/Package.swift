@@ -35,8 +35,7 @@ let packageSettings = PackageSettings(
 let package = Package(
     name: "SNUTT",
     dependencies: [
-        // 1.10.0 adds a built-in `\.notificationCenter` that clashes with the one in DependenciesUtility.
-        .package(url: "https://github.com/pointfreeco/swift-dependencies", "1.7.0"..<"1.10.0"),
+        .package(url: "https://github.com/pointfreeco/swift-dependencies", from: "1.10.0"),
         .package(url: "https://github.com/apple/swift-openapi-runtime", from: "1.4.0"),
         .package(url: "https://github.com/apple/swift-openapi-urlsession", from: "1.0.1"),
         // 1.4.0 adopts `Span` in DequeModule, which needs libswiftCompatibilitySpan.dylib below iOS 26,
