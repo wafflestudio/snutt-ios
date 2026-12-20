@@ -62,7 +62,7 @@ extension Components.Schemas.ThemeResponse {
             switch kind {
             case .BUILTIN: .builtIn
             case .DOWNLOADED: .customDownloaded
-            case .CUSTOM: publicationId == nil ? .customPrivate : .customPublished
+            case .CUSTOM: publication == nil ? .customPrivate : .customPublished
             }
         return Theme(
             id: ThemeID(rawValue: id),
