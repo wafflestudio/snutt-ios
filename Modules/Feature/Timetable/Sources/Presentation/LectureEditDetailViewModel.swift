@@ -103,6 +103,8 @@ public final class LectureEditDetailViewModel {
         let timetable = try await lectureRepository.updateLecture(
             timetableID: timetableID,
             lecture: editableLecture,
+            colorChanged: editableLecture.colorIndex != entryLecture.colorIndex
+                || editableLecture.customColor != entryLecture.customColor,
             overrideOnConflict: overrideOnConflict
         )
         guard let updatedLecture = timetable.lectures.first(where: { $0.id == lectureID })

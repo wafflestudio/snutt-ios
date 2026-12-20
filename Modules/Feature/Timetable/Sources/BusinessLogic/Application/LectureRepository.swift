@@ -13,7 +13,14 @@ import TimetableInterface
 public protocol LectureRepository: Sendable {
     typealias LectureBuilding = String
     func fetchBuildingList(places: [LectureBuilding]) async throws -> [Building]
-    func updateLecture(timetableID: TimetableID, lecture: Lecture, overrideOnConflict: Bool) async throws -> Timetable
+    /// - Parameter colorChanged: Whether to save the color. The server detaches a lecture's color from its theme
+    ///   whenever it receives a custom color, so an unchanged one must not be sent again.
+    func updateLecture(
+        timetableID: TimetableID,
+        lecture: Lecture,
+        colorChanged: Bool,
+        overrideOnConflict: Bool
+    ) async throws -> Timetable
     func addCustomLecture(
         timetableID: TimetableID,
         lecture: Lecture,
