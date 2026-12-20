@@ -5,14 +5,15 @@
 //  Copyright © 2026 wafflestudio.com. All rights reserved.
 //
 
+import APIClientInterface
 import Dependencies
 import Spyable
 
 @Spyable
 public protocol AuthSecureRepository: Sendable {
     func clear() throws
-    func saveAccessToken(_ token: String) throws
-    func getAccessToken() -> String?
+    func saveAccessToken(_ token: AccessToken) throws
+    func getAccessToken() -> AccessToken?
 }
 
 public enum AuthEncryptError: Error {

@@ -10,6 +10,6 @@ import Spyable
 
 @Spyable
 public protocol FriendsLocalRepository: Sendable {
-    func loadSelectedFriendID() -> String?
-    func storeSelectedFriendID(_ friendID: String?)
+    func loadSelectedFriendID() -> FriendID?
+    func storeSelectedFriendID(_ friendID: FriendID?)
 }

@@ -13,8 +13,8 @@ public protocol ThemeRepository: Sendable {
     func fetchThemes() async throws -> [Theme]
     func updateTheme(theme: Theme) async throws -> Theme
     func createTheme(theme: Theme) async throws -> Theme
-    func deleteTheme(themeId: String) async throws
-    func copyTheme(themeId: String) async throws -> Theme
+    func deleteTheme(themeId: ThemeID) async throws
+    func copyTheme(themeId: ThemeID) async throws -> Theme
 }
 
 public struct ThemeRepositoryKey: TestDependencyKey {

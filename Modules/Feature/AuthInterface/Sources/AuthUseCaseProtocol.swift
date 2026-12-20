@@ -18,7 +18,7 @@ public protocol AuthUseCaseProtocol: Sendable {
     func registerWithLocalID(localID: Username, localPassword: String, email: String) async throws
     func loginWithSocialProvider(_ provider: SocialAuthProvider) async throws
     func logout() async throws
-    func registerFCMToken(_ token: String) async throws
+    func registerFCMToken(_ token: FCMToken) async throws
     func deleteAccount() async throws
 }
 

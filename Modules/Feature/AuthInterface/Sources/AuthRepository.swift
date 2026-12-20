@@ -14,7 +14,7 @@ import Spyable
 @Spyable
 public protocol AuthRepository: Sendable {
     func fetchUser() async throws -> User
-    func addDevice(fcmToken: String) async throws
+    func addDevice(fcmToken: FCMToken) async throws
     func registerWithLocalID(localID: Username, localPassword: String, email: String) async throws -> LoginResponse
     func loginWithLocalID(localID: Username, localPassword: String) async throws -> LoginResponse
     func loginWithSocial(provider: SocialAuthProvider, providerToken: String) async throws -> LoginResponse
@@ -23,7 +23,7 @@ public protocol AuthRepository: Sendable {
     func attachLocalID(localID: Username, localPassword: String) async throws -> TokenResponse
     func changePassword(oldPassword: String, newPassword: String) async throws -> TokenResponse
     func changeNickname(to nickname: String) async throws -> User
-    func logout(fcmToken: String) async throws
+    func logout(fcmToken: FCMToken) async throws
     func deleteAccount() async throws
     func fetchSocialAuthProviderState() async throws -> SocialAuthProviderState
 
@@ -41,14 +41,14 @@ public protocol AuthRepository: Sendable {
 
 @MemberwiseInit(.public)
 public struct LoginResponse: Sendable {
-    public let accessToken: String
+    public let accessToken: AccessToken
     /// Server-side id of user entity
     public let userID: UserID
 }
 
 @MemberwiseInit(.public)
 public struct TokenResponse: Sendable {
-    public let accessToken: String
+    public let accessToken: AccessToken
 }
 
 public enum AuthRepositoryKey: TestDependencyKey {

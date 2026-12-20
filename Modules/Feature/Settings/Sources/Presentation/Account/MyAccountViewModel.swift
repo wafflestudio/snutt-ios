@@ -59,13 +59,13 @@ final class MyAccountViewModel {
 
     func attachLocalID(localID: Username, localPassword: String) async throws {
         let snuttToken = try await authRepository.attachLocalID(localID: localID, localPassword: localPassword)
-        authState.set(.accessToken, value: snuttToken.accessToken)
+        authState.set(.accessToken, value: snuttToken.accessToken.rawValue)
         try await fetchUser()
     }
 
     func changePassword(oldPassword: String, newPassword: String) async throws {
         let snuttToken = try await authRepository.changePassword(oldPassword: oldPassword, newPassword: newPassword)
-        authState.set(.accessToken, value: snuttToken.accessToken)
+        authState.set(.accessToken, value: snuttToken.accessToken.rawValue)
     }
 }
 

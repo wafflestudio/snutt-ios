@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import Tagged
 import TimetableInterface
 
 public struct DiarySubmissionsOfYearSemester: Sendable {
@@ -15,7 +16,7 @@ public struct DiarySubmissionsOfYearSemester: Sendable {
 }
 
 public struct DiarySummary: Sendable, Identifiable, Equatable {
-    public let id: String
+    public let id: DiaryID
     public let lectureID: LectureID
     public let lectureTitle: String
     public let date: Date  // When the diary was written
@@ -23,7 +24,7 @@ public struct DiarySummary: Sendable, Identifiable, Equatable {
     public let comment: String?
 
     public init(
-        id: String,
+        id: DiaryID,
         lectureID: LectureID,
         date: Date,
         lectureTitle: String,

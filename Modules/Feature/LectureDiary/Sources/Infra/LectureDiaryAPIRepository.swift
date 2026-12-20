@@ -55,14 +55,14 @@ struct LectureDiaryAPIRepository: LectureDiaryRepository {
             dailyClassTypes: submission.dailyClassTypes,
             lectureId: submission.lectureID.rawValue,
             questionAnswers: submission.questionAnswers.map {
-                .init(answerIndex: Int32($0.answerIndex), questionId: $0.questionID)
+                .init(answerIndex: Int32($0.answerIndex), questionId: $0.questionID.rawValue)
             }
         )
         let _ = try await apiClient.submitDiary(body: .json(requestDto))
     }
 
-    public func deleteDiary(diaryID: String) async throws {
-        let _ = try await apiClient.removeDiarySubmission(path: .init(id: diaryID))
+    public func deleteDiary(diaryID: DiaryID) async throws {
+        let _ = try await apiClient.removeDiarySubmission(path: .init(id: diaryID.rawValue))
     }
 }
 
@@ -74,7 +74,7 @@ extension QuestionnaireItem {
             lectureTitle: dto.courseTitle,
             questions: dto.questions.map {
                 .init(
-                    id: $0.id,
+                    id: DiaryQuestionID(rawValue: $0.id),
                     question: $0.question,
                     subQuestion: nil,
                     options: $0.answers.enumerated().map { (index, answer) in
@@ -82,7 +82,7 @@ extension QuestionnaireItem {
                     }
                 )
             },
-            nextLecture: dto.nextLecture.map { .init(id: $0.lectureId, title: $0.courseTitle) }
+            nextLecture: dto.nextLecture.map { .init(id: LectureID(rawValue: $0.lectureId), title: $0.courseTitle) }
         )
     }
 }
@@ -99,7 +99,7 @@ extension Components.Schemas.DiarySubmissionsOfYearSemesterDto {
 extension DiarySummary {
     init(dto: Components.Schemas.DiarySubmissionSummaryDto) {
         self.init(
-            id: dto.id,
+            id: DiaryID(rawValue: dto.id),
             lectureID: LectureID(rawValue: dto.lectureId),
             date: dto.date,
             lectureTitle: dto.courseTitle,

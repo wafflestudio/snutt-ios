@@ -31,7 +31,7 @@ public struct AuthAPIRepository: AuthRepository {
             body: .json(.init(new_password: newPassword, old_password: oldPassword))
         )
         let json = try result.ok.body.json
-        return .init(accessToken: json.token)
+        return .init(accessToken: AccessToken(rawValue: json.token))
     }
 
     public func registerWithLocalID(
@@ -43,13 +43,13 @@ public struct AuthAPIRepository: AuthRepository {
             body: .json(.init(email: email, id: localID.rawValue, password: localPassword))
         )
         let json = try result.ok.body.json
-        return .init(accessToken: json.token, userID: UserID(rawValue: json.user_id))
+        return .init(accessToken: AccessToken(rawValue: json.token), userID: UserID(rawValue: json.user_id))
     }
 
     public func loginWithLocalID(localID: Username, localPassword: String) async throws -> LoginResponse {
         let result = try await apiClient.loginLocal(body: .json(.init(id: localID.rawValue, password: localPassword)))
         let json = try result.ok.body.json
-        return .init(accessToken: json.token, userID: UserID(rawValue: json.user_id))
+        return .init(accessToken: AccessToken(rawValue: json.token), userID: UserID(rawValue: json.user_id))
     }
 
     public func loginWithSocial(provider: SocialAuthProvider, providerToken: String) async throws -> LoginResponse {
@@ -60,7 +60,7 @@ public struct AuthAPIRepository: AuthRepository {
             case .apple: try await apiClient.loginApple(body: .json(.init(token: providerToken))).ok.body.json
             case .facebook: try await apiClient.loginFacebook(body: .json(.init(token: providerToken))).ok.body.json
             }
-        return .init(accessToken: result.token, userID: UserID(rawValue: result.user_id))
+        return .init(accessToken: AccessToken(rawValue: result.token), userID: UserID(rawValue: result.user_id))
     }
 
     public func linkSocial(provider: SocialAuthProvider, providerToken: String) async throws -> TokenResponse {
@@ -71,7 +71,7 @@ public struct AuthAPIRepository: AuthRepository {
             case .apple: try await apiClient.attachApple(body: .json(.init(token: providerToken))).ok.body.json
             case .facebook: try await apiClient.attachFacebook(body: .json(.init(token: providerToken))).ok.body.json
             }
-        return .init(accessToken: result.token)
+        return .init(accessToken: AccessToken(rawValue: result.token))
     }
 
     public func unlinkSocial(provider: SocialAuthProvider) async throws -> TokenResponse {
@@ -82,21 +82,21 @@ public struct AuthAPIRepository: AuthRepository {
             case .apple: try await apiClient.detachApple().ok.body.json
             case .facebook: try await apiClient.detachFacebook().ok.body.json
             }
-        return .init(accessToken: result.token)
+        return .init(accessToken: AccessToken(rawValue: result.token))
     }
 
     public func attachLocalID(localID: Username, localPassword: String) async throws -> TokenResponse {
         let result = try await apiClient.attachLocal(body: .json(.init(id: localID.rawValue, password: localPassword)))
         let json = try result.ok.body.json
-        return .init(accessToken: json.token)
+        return .init(accessToken: AccessToken(rawValue: json.token))
     }
 
-    public func addDevice(fcmToken: String) async throws {
-        _ = try await apiClient.addRegistrationId(path: .init(id: fcmToken))
+    public func addDevice(fcmToken: FCMToken) async throws {
+        _ = try await apiClient.addRegistrationId(path: .init(id: fcmToken.rawValue))
     }
 
-    public func logout(fcmToken: String) async throws {
-        _ = try await apiClient.logout(body: .json(.init(registration_id: fcmToken)))
+    public func logout(fcmToken: FCMToken) async throws {
+        _ = try await apiClient.logout(body: .json(.init(registration_id: fcmToken.rawValue)))
     }
 
     public func deleteAccount() async throws {

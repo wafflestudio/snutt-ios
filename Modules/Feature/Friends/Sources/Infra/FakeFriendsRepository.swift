@@ -39,7 +39,7 @@ actor FakeFriendsRepository: FriendsRepository {
     func requestFriend(nickname: String) async throws {
         try await Task.sleep(for: .seconds(1))
         let newFriend = Friend(
-            id: UUID().uuidString,
+            id: FriendID(rawValue: UUID().uuidString),
             userId: UserID(rawValue: UUID().uuidString),
             nickname: nickname,
             tag: String(Int.random(in: 1000...9999)),
@@ -48,7 +48,7 @@ actor FakeFriendsRepository: FriendsRepository {
         requestingFriends.append(newFriend)
     }
 
-    func acceptFriend(friendID: String) async throws {
+    func acceptFriend(friendID: FriendID) async throws {
         try await Task.sleep(for: .seconds(1))
         if let index = requestedFriends.firstIndex(where: { $0.id == friendID }) {
             let friend = requestedFriends.remove(at: index)
@@ -56,15 +56,15 @@ actor FakeFriendsRepository: FriendsRepository {
         }
     }
 
-    func declineFriend(friendID: String) async throws {
+    func declineFriend(friendID: FriendID) async throws {
         requestedFriends.removeAll { $0.id == friendID }
     }
 
-    func breakFriend(friendID: String) async throws {
+    func breakFriend(friendID: FriendID) async throws {
         activeFriends.removeAll { $0.id == friendID }
     }
 
-    func updateFriendDisplayName(friendID: String, displayName: String) async throws {
+    func updateFriendDisplayName(friendID: FriendID, displayName: String) async throws {
         try await Task.sleep(for: .seconds(1))
         if let index = activeFriends.firstIndex(where: { $0.id == friendID }) {
             let friend = activeFriends[index]
@@ -78,7 +78,7 @@ actor FakeFriendsRepository: FriendsRepository {
         }
     }
 
-    func getFriendCoursebooks(friendID: String) async throws -> [Quarter] {
+    func getFriendCoursebooks(friendID: FriendID) async throws -> [Quarter] {
         [
             Quarter(year: 2025, semester: .first),
             Quarter(year: 2024, semester: .second),
@@ -86,14 +86,14 @@ actor FakeFriendsRepository: FriendsRepository {
         ]
     }
 
-    func getFriendPrimaryTable(friendID: String, quarter: Quarter) async throws -> Timetable {
+    func getFriendPrimaryTable(friendID: FriendID, quarter: Quarter) async throws -> Timetable {
         try await Task.sleep(for: .seconds(1))
         return Timetable(
             id: TimetableID(rawValue: UUID().uuidString),
             title: "친구 시간표",
             quarter: quarter,
             lectures: [],
-            userID: UserID(rawValue: friendID),
+            userID: UserID(rawValue: friendID.rawValue),
             theme: .builtInTheme(.snutt),
             isPrimary: true
         )
@@ -105,7 +105,7 @@ actor FakeFriendsRepository: FriendsRepository {
 
     func acceptFriendByLink(requestToken: String) async throws -> Friend {
         let newFriend = Friend(
-            id: UUID().uuidString,
+            id: FriendID(rawValue: UUID().uuidString),
             userId: UserID(rawValue: UUID().uuidString),
             nickname: "카카오친구",
             tag: String(Int.random(in: 1000...9999)),

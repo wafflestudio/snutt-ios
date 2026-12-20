@@ -266,6 +266,7 @@ let project = Project.app(
                 .external(name: "Dependencies"),
                 .external(name: "MemberwiseInit"),
                 .external(name: "Spyable"),
+                .external(name: "Tagged"),
             ],
             testDependencies: [
                 .external(name: "Dependencies")
@@ -328,6 +329,7 @@ let project = Project.app(
             dependencies: [
                 .target(name: "SwiftUIUtility"),
                 .external(name: "Spyable"),
+                .external(name: "Tagged"),
                 .external(name: "MemberwiseInit"),
                 .external(name: "Dependencies"),
             ]
@@ -371,6 +373,7 @@ let project = Project.app(
                 .external(name: "OpenAPIURLSession"),
                 .external(name: "Dependencies"),
                 .external(name: "Spyable"),
+                .external(name: "Tagged"),
             ],
             additionalResources: ["OpenAPI/**", "Modules/Feature/APIClientInterface/Resources/**"]
         ),

@@ -9,10 +9,10 @@
 import Foundation
 
 public struct QuestionAnswer: Sendable, Equatable {
-    public let questionID: String
+    public let questionID: DiaryQuestionID
     public let answerIndex: Int
 
-    public init(questionID: String, answerIndex: Int) {
+    public init(questionID: DiaryQuestionID, answerIndex: Int) {
         self.questionID = questionID
         self.answerIndex = answerIndex
     }

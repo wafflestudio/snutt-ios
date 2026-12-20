@@ -15,12 +15,12 @@ import TimetableInterface
 protocol FriendsRepository: Sendable {
     func getFriends(state: FriendState) async throws -> [Friend]
     func requestFriend(nickname: String) async throws
-    func acceptFriend(friendID: String) async throws
-    func declineFriend(friendID: String) async throws
-    func breakFriend(friendID: String) async throws
-    func updateFriendDisplayName(friendID: String, displayName: String) async throws
-    func getFriendCoursebooks(friendID: String) async throws -> [Quarter]
-    func getFriendPrimaryTable(friendID: String, quarter: Quarter) async throws -> Timetable
+    func acceptFriend(friendID: FriendID) async throws
+    func declineFriend(friendID: FriendID) async throws
+    func breakFriend(friendID: FriendID) async throws
+    func updateFriendDisplayName(friendID: FriendID, displayName: String) async throws
+    func getFriendCoursebooks(friendID: FriendID) async throws -> [Quarter]
+    func getFriendPrimaryTable(friendID: FriendID, quarter: Quarter) async throws -> Timetable
     func generateFriendLink() async throws -> FriendRequestLink
     func acceptFriendByLink(requestToken: String) async throws -> Friend
 }

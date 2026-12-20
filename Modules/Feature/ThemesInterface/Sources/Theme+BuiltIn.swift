@@ -60,7 +60,7 @@ extension Theme {
 extension Theme {
     private static func makeTheme(name: String, hexColors: [String], status: Status = .builtIn) -> Theme {
         .init(
-            id: name,
+            id: ThemeID(rawValue: name),
             name: name,
             colors: hexColors.map { .init(fgHex: "#ffffff", bgHex: $0) },
             status: status
