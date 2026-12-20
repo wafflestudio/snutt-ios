@@ -19,18 +19,23 @@ public struct APIClientProvider: Sendable {
     @Dependency(\.appMetadata) private var appMetadata
     @Dependency(\.authState) private var authState
     @Dependency(\.authSecureRepository) private var secureRepository
+    @Dependency(\.authUseCase) private var authUseCase
 
     public func apiClient() -> any APIProtocol {
+        // Error decoding comes first so that authentication sees the raw `401` and can retry the request.
         var middlewares: [any ClientMiddleware] = [
+            ErrorDecodingMiddleware(),
             AuthenticationMiddleware(
                 appMetadata: appMetadata,
-                accessToken: authState.get(.accessToken),
-                handleUnauthenticated: {
+                accessToken: { [authUseCase] in try await authUseCase.sessionAccessToken() },
+                refreshAccessToken: { [authUseCase] in
+                    try await authUseCase.refreshAccessToken(rejectedToken: $0)
+                },
+                handleUnauthenticated: { [authState, secureRepository] in
                     authState.clear()
                     try? secureRepository.clear()
                 }
             ),
-            ErrorDecodingMiddleware(),
         ]
         #if DEBUG
         middlewares.append(DebugNetworkLoggingMiddleware())

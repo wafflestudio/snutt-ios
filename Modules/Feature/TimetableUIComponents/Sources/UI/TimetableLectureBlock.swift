@@ -77,13 +77,13 @@ struct TimetableLectureBlock: View {
 private enum BlockInformationType: Identifiable {
     var id: String {
         switch self {
-        case let .lectureTitle(text):
+        case .lectureTitle(let text):
             "lectureTitle-\(text)"
-        case let .place(text):
+        case .place(let text):
             "place-\(text)"
-        case let .lectureNumber(text):
+        case .lectureNumber(let text):
             "lectureNumber-\(text)"
-        case let .instructor(text):
+        case .instructor(let text):
             "instructor-\(text)"
         }
     }
@@ -132,10 +132,10 @@ private enum BlockInformationType: Identifiable {
 
     var text: String {
         switch self {
-        case let .lectureTitle(text),
-            let .place(text),
-            let .lectureNumber(text),
-            let .instructor(text):
+        case .lectureTitle(let text),
+            .place(let text),
+            .lectureNumber(let text),
+            .instructor(let text):
             text.trimmingCharacters(in: .whitespacesAndNewlines)
         }
     }
@@ -183,7 +183,7 @@ private enum BlockInformationType: Identifiable {
 }
 
 #Preview {
-    let preview = PreviewHelpers.preview(id: "1")
+    let preview = PreviewHelpers.preview(id: 1)
     let lecture = preview.lectures.first!
     let timePlace = lecture.timePlaces.first!
     let height = 100.0

@@ -9,6 +9,7 @@
 import APIClientInterface
 import Dependencies
 import Foundation
+import FoundationUtility
 import TimetableInterface
 
 struct LectureDiaryAPIRepository: LectureDiaryRepository {
@@ -33,7 +34,7 @@ struct LectureDiaryAPIRepository: LectureDiaryRepository {
 
     func fetchClassTypeList() async throws -> [AnswerOption] {
         let response = try await apiClient.getDailyClassTypes().ok.body.json
-        return response.map { .init(id: $0.id, content: $0.name) }
+        return response.map { .init(id: String($0.id), content: $0.name) }
     }
 
     public func fetchDiaryList() async throws -> [DiarySubmissionsOfYearSemester] {
@@ -45,7 +46,7 @@ struct LectureDiaryAPIRepository: LectureDiaryRepository {
             dailyClassTypes: classTypes,
             lectureId: lectureID.rawValue
         )
-        let response = try await apiClient.getQuestionnaireFromDailyClassTypes(body: .json(requestDto)).ok.body.json
+        let response = try await apiClient.getQuestionnaire(body: .json(requestDto)).ok.body.json
         return .init(dto: response)
     }
 
@@ -58,18 +59,16 @@ struct LectureDiaryAPIRepository: LectureDiaryRepository {
                 .init(answerIndex: Int32($0.answerIndex), questionId: $0.questionID.rawValue)
             }
         )
-        let _ = try await apiClient.submitDiary(body: .json(requestDto))
+        _ = try await apiClient.submitDiary(body: .json(requestDto)).ok
     }
 
     public func deleteDiary(diaryID: DiaryID) async throws {
-        let _ = try await apiClient.removeDiarySubmission(path: .init(id: diaryID.rawValue))
+        _ = try await apiClient.removeDiarySubmission(path: .init(submissionId: diaryID.rawValue)).ok
     }
 }
 
-// MARK: - DTO Conversion (Infra layer only)
-
 extension QuestionnaireItem {
-    init(dto: Components.Schemas.DiaryQuestionnaireDto) {
+    init(dto: Components.Schemas.DiaryQuestionnaireResponse) {
         self.init(
             lectureTitle: dto.courseTitle,
             questions: dto.questions.map {
@@ -87,24 +86,24 @@ extension QuestionnaireItem {
     }
 }
 
-extension Components.Schemas.DiarySubmissionsOfYearSemesterDto {
+extension Components.Schemas.DiarySubmissionsOfYearSemesterResponse {
     func toDiaryList() throws -> DiarySubmissionsOfYearSemester {
         .init(
-            quarter: .init(year: Int(year), semester: try require(Semester(rawValue: Int(semester)))),
+            quarter: .init(year: Int(year), semester: try require(Semester(rawValue: semester.rawValue))),
             diaryList: submissions.map { .init(dto: $0) }
         )
     }
 }
 
 extension DiarySummary {
-    init(dto: Components.Schemas.DiarySubmissionSummaryDto) {
+    init(dto: Components.Schemas.DiarySubmissionSummaryResponse) {
         self.init(
             id: DiaryID(rawValue: dto.id),
-            lectureID: LectureID(rawValue: dto.lectureId),
-            date: dto.date,
+            lectureID: dto.lectureId.map(LectureID.init(rawValue:)),
+            date: Date(epochMilliseconds: dto.createdAt),
             lectureTitle: dto.courseTitle,
             shortQuestionReplies: dto.shortQuestionReplies.map {
-                .init(question: $0.question, answer: $0.answer)
+                .init(question: $0.shortQuestion, answer: $0.shortAnswer)
             },
             comment: dto.comment
         )

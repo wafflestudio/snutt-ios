@@ -14,8 +14,8 @@ public struct Building: Sendable, Codable, Equatable {
     public let number: String
     public let nameKor: String
     public let nameEng: String
-    public let locationInDMS: Location
-    public let locationInDecimal: Location
+    /// Latitude and longitude in decimal degrees.
+    public let location: Location
     @Init(default: Campus.GWANAK) public let campus: Campus
 }
 

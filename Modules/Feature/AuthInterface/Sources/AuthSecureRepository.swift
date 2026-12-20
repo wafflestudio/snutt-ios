@@ -14,6 +14,8 @@ public protocol AuthSecureRepository: Sendable {
     func clear() throws
     func saveAccessToken(_ token: AccessToken) throws
     func getAccessToken() -> AccessToken?
+    func saveRefreshToken(_ token: RefreshToken) throws
+    func getRefreshToken() -> RefreshToken?
 }
 
 public enum AuthEncryptError: Error {

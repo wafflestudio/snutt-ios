@@ -13,12 +13,13 @@ struct FriendsUserDefaultsRepository: FriendsLocalRepository {
     @Dependency(\.userDefaults) private var userDefaults
 
     func loadSelectedFriendID() -> FriendID? {
-        userDefaults.string(forKey: Keys.selectedFriendID.rawValue).map(FriendID.init(rawValue:))
+        // An ID stored before the `v2` API isn't a number, so the selection resets to the first friend once.
+        userDefaults.string(forKey: Keys.selectedFriendID.rawValue).flatMap(Int64.init).map(FriendID.init(rawValue:))
     }
 
     func storeSelectedFriendID(_ friendID: FriendID?) {
         if let friendID {
-            userDefaults.set(friendID.rawValue, forKey: Keys.selectedFriendID.rawValue)
+            userDefaults.set(String(friendID.rawValue), forKey: Keys.selectedFriendID.rawValue)
         } else {
             userDefaults.removeValue(forKey: Keys.selectedFriendID.rawValue)
         }

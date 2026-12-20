@@ -4,16 +4,17 @@ enum Configuration: String {
     case dev
     case prod
 
+    /// The app talks to the `v2` API only. The server also documents a `v1compat` group for older app versions.
     var spec: OpenAPISpec {
         switch self {
         case .dev:
             OpenAPISpec(
-                remoteURL: URL(string: "https://snutt-api-dev.wafflestudio.com/v3/api-docs")!,
+                remoteURL: URL(string: "https://snutt-api-dev.wafflestudio.com/v3/api-docs/v2")!,
                 jsonFileName: "openapi-dev.json"
             )
         case .prod:
             OpenAPISpec(
-                remoteURL: URL(string: "https://snutt-api.wafflestudio.com/v3/api-docs")!,
+                remoteURL: URL(string: "https://snutt-api.wafflestudio.com/v3/api-docs/v2")!,
                 jsonFileName: "openapi-prod.json"
             )
         }
@@ -53,11 +54,7 @@ struct OpenAPIDownloader: Sendable {
         guard let statusCode = (response as? HTTPURLResponse)?.statusCode, statusCode == 200 else {
             throw DownloadError("\(spec.remoteURL) did not return a spec: \(response)")
         }
-        // Two `400` responses of one operation are documented as separate keys, which aren't valid status codes.
-        let specString = String(decoding: rawData, as: UTF8.self)
-            .replacingOccurrences(of: "\"400 (1)\"", with: "\"400\"")
-            .replacingOccurrences(of: "\"400 (2)\"", with: "\"402\"")
-        guard let jsonObject = try JSONSerialization.jsonObject(with: Data(specString.utf8)) as? [String: Any] else {
+        guard let jsonObject = try JSONSerialization.jsonObject(with: rawData) as? [String: Any] else {
             throw DownloadError("\(spec.remoteURL) did not return a JSON object")
         }
         let validatedJsonObject = validated(jsonObject: jsonObject)
@@ -74,11 +71,8 @@ struct OpenAPIDownloader: Sendable {
 
     private func validated(jsonObject: [String: Any]) -> [String: Any] {
         var validatedObject = jsonObject
-        validatedObject.updateValueRecursively(
-            keyPath: "paths./v1/configs.get.responses.200.content.application/json.schema",
-            value: ["type": "object", "additionalProperties": true]
-        )
-        validatedObject.transformJsonEnumTypesRecursively()
+        // The client's server URL comes from the app's configuration.
+        validatedObject.removeValue(forKey: "servers")
         return validatedObject
     }
 
@@ -124,62 +118,6 @@ struct OpenAPIDownloader: Sendable {
             self.message = message
         }
     }
-}
-
-extension Dictionary where Key == String, Value == Any {
-    mutating func transformJsonEnumTypesRecursively() {
-        for key in keys {
-            if var nestedDict = self[key] as? [String: Any] {
-                nestedDict.transformJsonEnumTypesRecursively()
-                self[key] = nestedDict
-            }
-        }
-        if let typeValue = self["type"] as? String, typeValue == "string",
-            let enumValue = self["enum"] as? [Any]
-        {
-            let conversionResult = canConvertAllStringElementsToInt(enumValue)
-            if conversionResult.canConvert, let intArray = conversionResult.intArray {
-                self["enum"] = intArray
-                self["type"] = "integer"
-            }
-        }
-    }
-
-    mutating func updateValueRecursively(keyPath: String, value: Any) {
-        let keys = keyPath.split(separator: ".").map(String.init).filter { !$0.isEmpty }
-        guard !keys.isEmpty else {
-            return
-        }
-        updateValueRecursiveHelper(at: keys, value: value)
-    }
-
-    private mutating func updateValueRecursiveHelper(at keys: [String], value: Any) {
-        guard let firstKey = keys.first else {
-            return
-        }
-        let remainingKeys = Array(keys.dropFirst())
-        if remainingKeys.isEmpty {
-            self[firstKey] = value
-        } else {
-            var nestedDict: [String: Any]
-            if let existingValue = self[firstKey], let dict = existingValue as? [String: Any] {
-                nestedDict = dict
-            } else {
-                nestedDict = [String: Any]()
-            }
-            nestedDict.updateValueRecursiveHelper(at: remainingKeys, value: value)
-            self[firstKey] = nestedDict
-        }
-    }
-}
-
-private func canConvertAllStringElementsToInt(
-    _ array: [Any]
-) -> (
-    canConvert: Bool, intArray: [Int]?
-) {
-    let intArray = array.compactMap { $0 as? String }.compactMap { Int($0) }
-    return (intArray.count == array.count, intArray)
 }
 
 OpenAPIDownloader().main()

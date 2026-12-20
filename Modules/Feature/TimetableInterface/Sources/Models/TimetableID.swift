@@ -10,4 +10,4 @@ import Tagged
 public enum TimetableIDTag {}
 
 /// 시간표 식별 ID
-public typealias TimetableID = Tagged<TimetableIDTag, String>
+public typealias TimetableID = Tagged<TimetableIDTag, Int64>

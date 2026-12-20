@@ -20,7 +20,7 @@ public protocol TimetableLocalRepository: Sendable {
 public enum TimetableLocalRepositoryKey: TestDependencyKey {
     public static let testValue: any TimetableLocalRepository = {
         let spy = TimetableLocalRepositorySpy()
-        spy.loadSelectedTimetableReturnValue = PreviewHelpers.preview(id: "1")
+        spy.loadSelectedTimetableReturnValue = PreviewHelpers.preview(id: 1)
         spy.loadTimetableConfigurationReturnValue = .init()
         spy.configurationValuesReturnValue = .finished
         return spy

@@ -72,8 +72,8 @@
 "findid.email.label" = "이메일";
 "findid.email.placeholder" = "이메일을 입력하세요";
 "findid.button" = "확인";
-"findid.success.title" = "전송 완료";
-"findid.success.message" = "%@로 아이디를 전송했습니다.";
+"findid.success.title" = "요청 완료";
+"findid.success.message" = "%@로 가입된 계정이 있으면\n아이디를 전송해 드립니다.";
 
 "reset.password.title" = "비밀번호 재설정";
 "reset.password.id.title" = "비밀번호 재설정을 위해\n연동된 아이디가 필요합니다.";

@@ -29,7 +29,7 @@ struct MenuThemeSelectionSheet: View {
             case .new:
                 return "new"
             case .theme(let theme):
-                return theme.id.rawValue
+                return String(theme.id.rawValue)
             }
         }
 

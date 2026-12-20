@@ -18,8 +18,7 @@ final class VacancyViewModel {
     private(set) var vacancyLectures: [Lecture] = []
 
     func fetchVacancyLectures() async throws {
-        let lectureDtos = try await vacancyRepository.fetchVacancyLectures()
-        vacancyLectures = try lectureDtos.map { try $0.toLecture() }
+        vacancyLectures = try await vacancyRepository.fetchVacancyLectures()
     }
 
     func deleteVacancyLectures(lectureIDs: Set<LectureID>) async throws {

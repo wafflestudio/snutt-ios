@@ -60,22 +60,16 @@ final class OnboardViewModel {
         try await authRepository.sendVerificationCode(email: email)
     }
 
-    func sendResetPasswordCode(email: String) async throws {
-        try await authRepository.sendResetPasswordCode(email: email)
+    func requestPasswordReset(localID: Username) async throws -> String {
+        try await authRepository.requestPasswordReset(localID: localID)
     }
 
-    func checkVerificationCode(code: String, localID: Username? = nil) async throws {
-        if let localID {
-            try await authRepository.checkVerificationCode(localID: localID, code: code)
-        }
+    func verifyPasswordResetCode(code: String, localID: Username) async throws -> String {
+        try await authRepository.verifyPasswordResetCode(localID: localID, code: code)
     }
 
-    func getLinkedEmail(localID: Username) async throws -> String {
-        try await authRepository.getLinkedEmail(localID: localID)
-    }
-
-    func resetPassword(localID: Username, password: String, code: String) async throws {
-        try await authRepository.resetPassword(localID: localID, password: password, code: code)
+    func resetPassword(resetToken: String, password: String) async throws {
+        try await authRepository.resetPassword(resetToken: resetToken, password: password)
     }
 
     func findLocalID(email: String) async throws {
@@ -94,7 +88,7 @@ enum OnboardDetailSceneTypes: Hashable {
     case resetLocalPassword
     case termsOfService
     case verificationCode(email: String, mode: VerificationMode, localID: Username? = nil)
-    case enterNewPassword(localID: Username, verificationCode: String)
+    case enterNewPassword(resetToken: String)
     case emailVerification(email: String)
     case userSupport
 

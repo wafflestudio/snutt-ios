@@ -132,8 +132,8 @@ struct ExpandableDiarySummaryCell: View {
 
 #Preview("Single Diary") {
     let diary = DiarySummary(
-        id: "1",
-        lectureID: "123",
+        id: 1,
+        lectureID: 123,
         date: Date(),
         lectureTitle: "시각디자인기초",
         shortQuestionReplies: [
@@ -151,8 +151,8 @@ struct ExpandableDiarySummaryCell: View {
 #Preview("Multiple Diaries") {
     let diaries = [
         DiarySummary(
-            id: "1",
-            lectureID: "123",
+            id: 1,
+            lectureID: 123,
             date: Date(),
             lectureTitle: "시각디자인기초",
             shortQuestionReplies: [
@@ -162,8 +162,8 @@ struct ExpandableDiarySummaryCell: View {
             comment: "오티 했어용..."
         ),
         DiarySummary(
-            id: "2",
-            lectureID: "456",
+            id: 2,
+            lectureID: 456,
             date: Date(),
             lectureTitle: "배구",
             shortQuestionReplies: [

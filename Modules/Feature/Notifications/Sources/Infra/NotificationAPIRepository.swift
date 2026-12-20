@@ -9,34 +9,34 @@ import APIClientInterface
 import AuthInterface
 import Dependencies
 import Foundation
+import FoundationUtility
 import NotificationsInterface
 import Tagged
 
 struct NotificationAPIRepository: NotificationRepository, NotificationCountRepository {
     @Dependency(\.apiClient) private var apiClient
 
-    func fetchNotifications(offset: Int, limit: Int, markAsRead: Bool) async throws -> [NotificationModel] {
-        let explicit = markAsRead ? 1 : 0
-        return try await apiClient.getNotifications(
-            query: .init(
-                offset: Int64(offset),
-                limit: Int32(limit),
-                explicit: Int32(explicit)
-            )
-        ).ok.body.json.compactMap {
-            try NotificationModel(
-                id: require($0._id),
-                title: $0.title,
-                message: $0.message,
-                createdAt: $0.created_at,
-                type: require(NotificationType(rawValue: $0._type.rawValue)),
-                userID: $0.user_id.map(UserID.init(rawValue:)),
-                deeplink: $0.deeplink.flatMap { URL(string: $0) }
-            )
-        }
+    func fetchNotifications(cursor: PageCursor?, limit: Int, markAsRead: Bool) async throws -> NotificationPage {
+        let response = try await apiClient.getNotifications(
+            query: .init(cursor: cursor?.rawValue, limit: Int32(limit), explicit: markAsRead)
+        ).ok.body.json
+        return try NotificationPage(
+            notifications: response.content.map {
+                try NotificationModel(
+                    id: $0.id,
+                    title: $0.title,
+                    message: $0.message,
+                    createdAt: Date(epochMilliseconds: $0.createdAt),
+                    type: require(NotificationType(rawValue: $0._type.rawValue)),
+                    userID: $0.userId.map { UserID(rawValue: $0) },
+                    deeplink: $0.deeplink.flatMap { URL(string: $0) }
+                )
+            },
+            nextCursor: response.last ? nil : response.cursor.map(PageCursor.init(rawValue:))
+        )
     }
 
     func fetchUnreadNotificationCount() async throws -> Int {
-        try await Int(apiClient.getUnreadCounts(.init()).ok.body.json.count)
+        try await Int(apiClient.getUnreadCount().ok.body.json.count)
     }
 }

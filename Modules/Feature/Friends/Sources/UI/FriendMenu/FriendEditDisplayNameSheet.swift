@@ -82,8 +82,8 @@ struct FriendEditDisplayNameSheet: View {
 #Preview {
     FriendEditDisplayNameSheet(
         friend: Friend(
-            id: "1",
-            userId: "user1",
+            id: 1,
+            userId: 1,
             nickname: "홍길동",
             tag: "1234",
             displayName: nil,

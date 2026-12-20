@@ -99,7 +99,7 @@ struct TimeSelectionSheet: View {
 
 extension Theme {
     fileprivate static let timetablePreview = Theme(
-        id: "preview",
+        id: 0,
         name: "preview",
         colors: [LectureColor(fgHex: "#FFFFFF", bgHex: "#000000")],
         status: .builtIn

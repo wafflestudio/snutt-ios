@@ -21,7 +21,7 @@ public protocol VacancyUIProvidable {
 
 @Spyable
 public protocol VacancyRepository: Sendable {
-    func fetchVacancyLectures() async throws -> [Components.Schemas.LectureDto]
+    func fetchVacancyLectures() async throws -> [Lecture]
     func addVacancyLecture(lectureID: LectureID) async throws
     func deleteVacancyLecture(lectureID: LectureID) async throws
     func isVacancyNotificationEnabled(lectureID: LectureID) async throws -> Bool

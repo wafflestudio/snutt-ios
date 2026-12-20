@@ -48,7 +48,7 @@ struct QuestionAnswerSection: View {
     VStack(spacing: 20) {
         QuestionAnswerSection(
             questionItem: QuestionItem(
-                id: "1",
+                id: 1,
                 question: "수강신청",
                 subQuestion: nil,
                 options: [
@@ -65,7 +65,7 @@ struct QuestionAnswerSection: View {
 
         QuestionAnswerSection(
             questionItem: QuestionItem(
-                id: "2",
+                id: 2,
                 question: "오늘 무엇을 했나요?",
                 subQuestion: "중복 가능",
                 options: [

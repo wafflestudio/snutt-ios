@@ -10,7 +10,7 @@ import Foundation
 import Tagged
 
 struct NotificationModel: Sendable, Identifiable {
-    let id: String
+    let id: Int64
     let title: String
     let message: String
     let createdAt: Date

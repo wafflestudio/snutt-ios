@@ -15,27 +15,22 @@ public struct ThemeAPIRepository: ThemeRepository {
     public init() {}
 
     public func fetchThemes() async throws -> [Theme] {
-        return try await apiClient.getThemes().ok.body.json
-            .compactMap { dto in
-                try? dto.toTheme()
-            }
+        try await apiClient.getThemes().ok.body.json.map { $0.toTheme() }
     }
 
     public func updateTheme(theme: Theme) async throws -> Theme {
-        try await apiClient.modifyTheme(
+        let themes = try await apiClient.modifyTheme(
             path: .init(themeId: theme.id.rawValue),
-            body: .json(
-                theme.toModifyPayload()
-            )
-        ).ok.body.json.toTheme()
+            body: .json(.init(colors: theme.colorPayloads, name: theme.name))
+        ).ok.body.json
+        return try require(themes.first { $0.id == theme.id.rawValue }).toTheme()
     }
 
     public func createTheme(theme: Theme) async throws -> Theme {
-        try await apiClient.addTheme(
-            body: .json(
-                theme.toAddPayload()
-            )
-        ).ok.body.json.toTheme()
+        let themes = try await apiClient.addTheme(
+            body: .json(.init(colors: theme.colorPayloads, name: theme.name))
+        ).ok.body.json
+        return try require(themes.newestCustomTheme).toTheme()
     }
 
     public func deleteTheme(themeId: ThemeID) async throws {
@@ -43,66 +38,36 @@ public struct ThemeAPIRepository: ThemeRepository {
     }
 
     public func copyTheme(themeId: ThemeID) async throws -> Theme {
-        try await apiClient.copyTheme(path: .init(themeId: themeId.rawValue)).ok.body.json.toTheme()
+        let themes = try await apiClient.copyTheme(path: .init(themeId: themeId.rawValue)).ok.body.json
+        return try require(themes.newestCustomTheme).toTheme()
+    }
+}
+
+extension [Components.Schemas.ThemeResponse] {
+    /// The server returns every theme after a change, and numbers new themes in increasing order.
+    fileprivate var newestCustomTheme: Element? {
+        filter { $0.kind == .CUSTOM }.max { $0.id < $1.id }
     }
 }
 
 extension Theme {
-    private var colorPayloads: [Components.Schemas.ColorSet] {
-        colors.map { .init(bg: $0.bgHex, fg: $0.fgHex) }
-    }
-
-    fileprivate func toAddPayload() -> Components.Schemas.TimetableThemeAddRequestDto {
-        .init(colors: colorPayloads, name: name)
-    }
-
-    fileprivate func toModifyPayload() -> Components.Schemas.TimetableThemeModifyRequestDto {
-        .init(colors: colorPayloads, name: name)
+    fileprivate var colorPayloads: [Components.Schemas.ColorSet] {
+        colors.map { .init(backgroundColor: $0.bgHex, foregroundColor: $0.fgHex) }
     }
 }
 
-extension Theme.Status {
-    fileprivate func toPayload() -> Components.Schemas.TimetableThemeDto.statusPayload {
-        switch self {
-        case .builtIn: .BASIC
-        case .customDownloaded: .DOWNLOADED
-        case .customPrivate: .PRIVATE
-        case .customPublished: .PUBLISHED
-        }
-    }
-}
-
-extension Components.Schemas.TimetableThemeDto {
-    fileprivate func toTheme() throws -> Theme {
-        let colors: [LectureColor] =
-            colors?.map { color in
-                if let fg = color.fg, let bg = color.bg {
-                    LectureColor(fgHex: fg, bgHex: bg)
-                } else {
-                    LectureColor.temporary
-                }
-            } ?? []
-        if !isCustom {
-            return switch theme {
-            case ._0: .snutt
-            case ._1: .fall
-            case ._2: .modern
-            case ._3: .cherryBlossom
-            case ._4: .ice
-            case ._5: .lawn
-            }
-        }
+extension Components.Schemas.ThemeResponse {
+    fileprivate func toTheme() -> Theme {
         let status: Theme.Status =
-            switch self.status {
-            case .BASIC: .builtIn
+            switch kind {
+            case .BUILTIN: .builtIn
             case .DOWNLOADED: .customDownloaded
-            case .PRIVATE: .customPrivate
-            case .PUBLISHED: .customPublished
+            case .CUSTOM: publicationId == nil ? .customPrivate : .customPublished
             }
-        return try .init(
-            id: ThemeID(rawValue: require(id)),
+        return Theme(
+            id: ThemeID(rawValue: id),
             name: name,
-            colors: colors,
+            colors: colors.map { LectureColor(fgHex: $0.foregroundColor, bgHex: $0.backgroundColor) },
             status: status
         )
     }

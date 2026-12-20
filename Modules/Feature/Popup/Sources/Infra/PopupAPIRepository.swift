@@ -15,9 +15,9 @@ struct PopupAPIRepository: PopupServerRepository {
 
     func fetchPopups() async throws -> [ServerPopup] {
         let popups = try await apiClient.getPopups().ok.body.json
-        return popups.content.map {
+        return popups.map {
             ServerPopup(
-                key: $0.key,
+                key: $0.popupKey,
                 imageUri: $0.imageUri,
                 linkURL: $0.linkUrl.flatMap { URL(string: $0) },
                 hiddenDays: $0.hiddenDays.flatMap { Int($0) }

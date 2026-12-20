@@ -118,8 +118,8 @@ public struct OnboardScene: View {
                     ResetPasswordScene(viewModel: viewModel)
                 case .verificationCode(let email, let mode, let localID):
                     VerificationCodeScene(viewModel: viewModel, email: email, mode: mode, localID: localID)
-                case .enterNewPassword(let localID, let verificationCode):
-                    EnterNewPasswordScene(viewModel: viewModel, localID: localID, verificationCode: verificationCode)
+                case .enterNewPassword(let resetToken):
+                    EnterNewPasswordScene(viewModel: viewModel, resetToken: resetToken)
                 case .emailVerification(let email):
                     EmailVerificationPromptScene(viewModel: viewModel, email: email)
                 case .userSupport:

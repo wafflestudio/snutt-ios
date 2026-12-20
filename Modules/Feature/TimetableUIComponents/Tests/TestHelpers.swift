@@ -36,7 +36,7 @@ extension TimetablePainter {
 
 extension Timetable {
     static func stub(
-        id: TimetableID = "test",
+        id: TimetableID = 1,
         lectures: [Lecture] = [],
         theme: ThemeType = .builtInTheme(.snutt)
     ) -> Timetable {
@@ -45,7 +45,7 @@ extension Timetable {
             title: "Test Timetable",
             quarter: .init(year: 2025, semester: .first),
             lectures: lectures,
-            userID: "user",
+            userID: 1,
             theme: theme,
             isPrimary: true
         )
@@ -56,12 +56,13 @@ extension Timetable {
 
 extension Lecture {
     static func stub(
-        id: LectureID = LectureID(rawValue: UUID().uuidString),
+        id: LectureID = LectureID(rawValue: .random(in: 1...Int64.max)),
         timetableLectureID: TimetableLectureID? = nil,
         courseTitle: String = "Test Course",
         timePlaces: [TimePlace] = [],
         colorIndex: Int = 0,
-        customColor: LectureColor? = nil
+        customColor: LectureColor? = nil,
+        serverColor: LectureColor? = nil
     ) -> Lecture {
         Lecture(
             id: id,
@@ -78,6 +79,7 @@ extension Lecture {
             evLecture: nil,
             colorIndex: colorIndex,
             customColor: customColor,
+            serverColor: serverColor,
             classification: nil,
             category: nil,
             wasFull: false,

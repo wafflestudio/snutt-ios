@@ -5,6 +5,7 @@
 //  Copyright © 2026 wafflestudio.com. All rights reserved.
 //
 
+import APIClientInterface
 import Dependencies
 import Observation
 
@@ -15,7 +16,7 @@ class NotificationsViewModel {
     @Dependency(\.notificationRepository) private var notificationRepository
 
     private let pageLimit = 20
-    private var currentPage = 0
+    private var nextCursor: PageCursor?
     private var isLoading = false
     private var canFetchMore = true
     private(set) var notifications = [NotificationModel]()
@@ -26,13 +27,14 @@ class NotificationsViewModel {
         defer {
             isLoading = false
         }
-        let fetchedNotifications = try await notificationRepository.fetchNotifications(
-            offset: 0,
+        let page = try await notificationRepository.fetchNotifications(
+            cursor: nil,
             limit: pageLimit,
             markAsRead: true
         )
-        notifications = fetchedNotifications
-        canFetchMore = fetchedNotifications.count == pageLimit
+        notifications = page.notifications
+        nextCursor = page.nextCursor
+        canFetchMore = page.nextCursor != nil
     }
 
     func fetchMoreNotifications() async throws {
@@ -41,14 +43,14 @@ class NotificationsViewModel {
         defer {
             isLoading = false
         }
-        let fetchedNotifications = try await notificationRepository.fetchNotifications(
-            offset: (currentPage + 1) * pageLimit,
+        let page = try await notificationRepository.fetchNotifications(
+            cursor: nextCursor,
             limit: pageLimit,
             markAsRead: true
         )
-        notifications.append(contentsOf: fetchedNotifications)
-        canFetchMore = fetchedNotifications.count == pageLimit
-        currentPage += 1
+        notifications.append(contentsOf: page.notifications)
+        nextCursor = page.nextCursor
+        canFetchMore = page.nextCursor != nil
     }
 
     func fetchUnreadNotificationCount() async throws -> Int {

@@ -13,7 +13,7 @@ import SwiftUIUtility
 
 public struct NotificationsListScene: View {
     @State private var viewModel = NotificationsViewModel()
-    @State private var scrolledID: String?
+    @State private var scrolledID: Int64?
     @Environment(\.errorAlertHandler) private var errorAlertHandler
     @Dependency(\.openURL) private var openURL
 

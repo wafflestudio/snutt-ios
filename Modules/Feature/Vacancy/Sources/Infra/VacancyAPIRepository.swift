@@ -17,12 +17,12 @@ public struct VacancyAPIRepository: VacancyRepository {
 
     public init() {}
 
-    public func fetchVacancyLectures() async throws -> [Components.Schemas.LectureDto] {
-        try await apiClient.getVacancyNotificationLectures().ok.body.json.lectures
+    public func fetchVacancyLectures() async throws -> [Lecture] {
+        try await apiClient.getVacancyNotificationLectures().ok.body.json.lectures.map { $0.toLecture() }
     }
 
     public func addVacancyLecture(lectureID: LectureID) async throws {
-        _ = try await apiClient.addVacancyNotification(.init(path: .init(lectureId: lectureID.rawValue))).ok
+        _ = try await apiClient.addVacancyNotification(path: .init(lectureId: lectureID.rawValue)).ok
     }
 
     public func deleteVacancyLecture(lectureID: LectureID) async throws {
@@ -30,7 +30,35 @@ public struct VacancyAPIRepository: VacancyRepository {
     }
 
     public func isVacancyNotificationEnabled(lectureID: LectureID) async throws -> Bool {
-        let vacancyLectures = try await fetchVacancyLectures()
-        return vacancyLectures.contains { $0._id == lectureID.rawValue }
+        try await apiClient.existsVacancyNotification(path: .init(lectureId: lectureID.rawValue)).ok.body
+            .json
+    }
+}
+
+extension Components.Schemas.VacancyNotificationLectureResponse {
+    /// The vacancy list shows the lecture's title, instructor, credit and registration, so the times are left out.
+    fileprivate func toLecture() -> Lecture {
+        Lecture(
+            id: LectureID(rawValue: id),
+            timetableLectureID: nil,
+            courseTitle: courseTitle,
+            timePlaces: [],
+            lectureNumber: lectureNumber,
+            instructor: instructor,
+            credit: Int64(credit),
+            courseNumber: courseNumber,
+            department: nil,
+            academicYear: nil,
+            remark: nil,
+            evLecture: courseId.map { EvLecture(evLectureID: Int($0), avgRating: nil, evaluationCount: nil) },
+            colorIndex: 0,
+            customColor: .temporary,
+            classification: nil,
+            category: nil,
+            wasFull: wasFull,
+            registrationCount: registrationCount,
+            quota: quota,
+            freshmenQuota: nil
+        )
     }
 }

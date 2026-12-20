@@ -136,7 +136,7 @@ func makePreviewTimeline() -> [TimetableEntry] {
         TimetableEntry(
             date: .now,
             configuration: ConfigurationAppIntent(),
-            currentTimetable: PreviewHelpers.preview(id: "1"),
+            currentTimetable: PreviewHelpers.preview(id: 1),
             timetableConfiguration: .init(),
             availableThemes: []
         ),

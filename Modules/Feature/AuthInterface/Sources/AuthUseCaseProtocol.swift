@@ -5,6 +5,7 @@
 //  Copyright © 2026 wafflestudio.com. All rights reserved.
 //
 
+import APIClientInterface
 import Dependencies
 import Spyable
 
@@ -14,6 +15,10 @@ public protocol AuthUseCaseProtocol: Sendable {
     func syncAuthState()
     /// Migrates legacy v3 auth storage into v4 storage if needed.
     func migrateV3AuthIfNeeded()
+    /// The access token to send, after trading a token from before the `v2` API for a token pair if needed.
+    func sessionAccessToken() async throws -> AccessToken?
+    /// Issues a new access token after the server rejects `rejectedToken`. Concurrent calls share one refresh.
+    func refreshAccessToken(rejectedToken: AccessToken) async throws -> AccessToken
     func loginWithLocalID(localID: Username, localPassword: String) async throws
     func registerWithLocalID(localID: Username, localPassword: String, email: String) async throws
     func loginWithSocialProvider(_ provider: SocialAuthProvider) async throws

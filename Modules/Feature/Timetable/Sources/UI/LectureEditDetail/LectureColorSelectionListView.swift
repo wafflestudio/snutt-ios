@@ -146,7 +146,7 @@ struct LectureColorPreviewButton: View {
 }
 
 #Preview {
-    let timetable = PreviewHelpers.preview(id: "1")
+    let timetable = PreviewHelpers.preview(id: 1)
     let lecture = timetable.lectures.first!
     let viewModel = LectureEditDetailViewModel(
         displayMode: .normal(timetable: timetable),

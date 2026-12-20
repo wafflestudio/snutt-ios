@@ -39,8 +39,8 @@ actor FakeFriendsRepository: FriendsRepository {
     func requestFriend(nickname: String) async throws {
         try await Task.sleep(for: .seconds(1))
         let newFriend = Friend(
-            id: FriendID(rawValue: UUID().uuidString),
-            userId: UserID(rawValue: UUID().uuidString),
+            id: FriendID(rawValue: .random(in: 1...Int64.max)),
+            userId: UserID(rawValue: .random(in: 1...Int64.max)),
             nickname: nickname,
             tag: String(Int.random(in: 1000...9999)),
             displayName: nil,
@@ -89,11 +89,11 @@ actor FakeFriendsRepository: FriendsRepository {
     func getFriendPrimaryTable(friendID: FriendID, quarter: Quarter) async throws -> Timetable {
         try await Task.sleep(for: .seconds(1))
         return Timetable(
-            id: TimetableID(rawValue: UUID().uuidString),
+            id: TimetableID(rawValue: .random(in: 1...Int64.max)),
             title: "친구 시간표",
             quarter: quarter,
             lectures: [],
-            userID: UserID(rawValue: friendID.rawValue),
+            userID: nil,
             theme: .builtInTheme(.snutt),
             isPrimary: true
         )
@@ -105,8 +105,8 @@ actor FakeFriendsRepository: FriendsRepository {
 
     func acceptFriendByLink(requestToken: String) async throws -> Friend {
         let newFriend = Friend(
-            id: FriendID(rawValue: UUID().uuidString),
-            userId: UserID(rawValue: UUID().uuidString),
+            id: FriendID(rawValue: .random(in: 1...Int64.max)),
+            userId: UserID(rawValue: .random(in: 1...Int64.max)),
             nickname: "카카오친구",
             tag: String(Int.random(in: 1000...9999)),
             displayName: nil,

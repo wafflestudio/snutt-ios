@@ -5,6 +5,7 @@
 //  Copyright © 2026 wafflestudio.com. All rights reserved.
 //
 
+import APIClientInterface
 import AuthInterface
 import Dependencies
 import DependenciesUtility
@@ -18,6 +19,8 @@ public struct AuthUseCase: AuthUseCaseProtocol {
     @Dependency(\.analyticsLogger) private var analyticsLogger
     @Dependency(\.socialAuthServiceProvider) private var socialAuthServiceProvider
 
+    private let tokenRefresher = AuthTokenRefresher()
+
     public init() {}
 
     public func syncAuthState() {
@@ -30,17 +33,25 @@ public struct AuthUseCase: AuthUseCaseProtocol {
             try? secureRepository.clear()
             return
         }
+        if let refreshToken = secureRepository.getRefreshToken() {
+            authState.set(.refreshToken, value: refreshToken.rawValue)
+        }
         if let accessToken = secureRepository.getAccessToken() {
             authState.set(.accessToken, value: accessToken.rawValue)
         }
     }
 
+    public func sessionAccessToken() async throws -> AccessToken? {
+        try await tokenRefresher.sessionAccessToken()
+    }
+
+    public func refreshAccessToken(rejectedToken: AccessToken) async throws -> AccessToken {
+        try await tokenRefresher.refreshAccessToken(rejectedToken: rejectedToken)
+    }
+
     public func loginWithLocalID(localID: Username, localPassword: String) async throws {
         let response = try await authRepository.loginWithLocalID(localID: localID, localPassword: localPassword)
-        try secureRepository.saveAccessToken(response.accessToken)
-        authState.set(.accessToken, value: response.accessToken.rawValue)
-        authState.set(.userID, value: response.userID.rawValue)
-        try await registerPendingFCMTokenIfNeeded()
+        try await storeLogin(response)
     }
 
     public func registerWithLocalID(localID: Username, localPassword: String, email: String) async throws {
@@ -49,27 +60,23 @@ public struct AuthUseCase: AuthUseCaseProtocol {
             localPassword: localPassword,
             email: email
         )
-        try secureRepository.saveAccessToken(response.accessToken)
-        authState.set(.accessToken, value: response.accessToken.rawValue)
-        authState.set(.userID, value: response.userID.rawValue)
-        try await registerPendingFCMTokenIfNeeded()
+        try await storeLogin(response)
     }
 
     public func loginWithSocialProvider(_ provider: SocialAuthProvider) async throws {
         let providerToken = try await socialAuthServiceProvider.provider(for: provider).authenticate()
         let response = try await authRepository.loginWithSocial(provider: provider, providerToken: providerToken)
-        try secureRepository.saveAccessToken(response.accessToken)
-        authState.set(.accessToken, value: response.accessToken.rawValue)
-        authState.set(.userID, value: response.userID.rawValue)
-        try await registerPendingFCMTokenIfNeeded()
+        try await storeLogin(response)
     }
 
     public func logout() async throws {
         analyticsLogger.logEvent(AnalyticsAction.logout)
-        if let fcmToken = authState.get(.fcmToken).map(FCMToken.init(rawValue:)) {
-            try? await authRepository.logout(fcmToken: fcmToken)
-        } else {
+        let fcmToken = authState.fcmToken
+        if fcmToken == nil {
             Logger.auth.warning("FCM token is not found. Check your firebase settings.")
+        }
+        if let refreshToken = authState.refreshToken {
+            try? await authRepository.logout(refreshToken: refreshToken, fcmToken: fcmToken)
         }
 
         try secureRepository.clear()
@@ -90,9 +97,15 @@ public struct AuthUseCase: AuthUseCaseProtocol {
         authState.clear()
     }
 
+    private func storeLogin(_ response: LoginResponse) async throws {
+        authState.setTokens(accessToken: response.accessToken, refreshToken: response.refreshToken)
+        authState.setUserID(response.userID)
+        try await registerPendingFCMTokenIfNeeded()
+    }
+
     private func registerPendingFCMTokenIfNeeded() async throws {
         guard authState.get(.accessToken) != nil else { return }
-        guard let fcmToken = authState.get(.fcmToken).map(FCMToken.init(rawValue:)) else { return }
+        guard let fcmToken = authState.fcmToken else { return }
         try await authRepository.addDevice(fcmToken: fcmToken)
     }
 }

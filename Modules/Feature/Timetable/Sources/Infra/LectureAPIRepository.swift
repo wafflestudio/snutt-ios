@@ -6,18 +6,20 @@
 //
 
 import APIClientInterface
+import AuthInterface
 import Dependencies
 import Foundation
 import TimetableInterface
 
 public struct LectureAPIRepository: LectureRepository {
     @Dependency(\.apiClient) private var apiClient
+    @Dependency(\.authState) private var authState
 
     public init() {}
 
     public func fetchBuildingList(places: [LectureBuilding]) async throws -> [Building] {
         let joinedPlaces = places.joined(separator: ",")
-        let response = try await apiClient.searchBuildings(query: .init(places: joinedPlaces)).ok.body.json.content
+        let response = try await apiClient.searchBuildings(query: .init(places: joinedPlaces)).ok.body.json
         return response.compactMap { Building(dto: $0) }
     }
 
@@ -29,34 +31,26 @@ public struct LectureAPIRepository: LectureRepository {
         guard let lectureID = lecture.timetableLectureID else {
             throw LocalizedErrorCode.lectureNotFound
         }
-        let timePlaces = try lecture.timePlaces
-            .map {
-                try Components.Schemas.ClassPlaceAndTimeLegacyRequestDto(
-                    day: require(.init(rawValue: $0.day.rawValue)),
-                    endMinute: Int32($0.endTime.absoluteMinutes),
-                    place: $0.place,
-                    startMinute: Int32($0.startTime.absoluteMinutes)
-                )
-            }
-        let requestDto = Components.Schemas.TimetableLectureModifyLegacyRequestDto(
-            academic_year: lecture.academicYear,
+        let color = lecture.colorSelection
+        let requestDto = try Components.Schemas.TimetableLectureModifyRequest(
+            academicYear: lecture.academicYear,
             category: lecture.category,
             categoryPre2025: lecture.categoryPre2025,
-            class_time_json: timePlaces,
             classification: lecture.classification,
-            color: lecture.customColor.flatMap { .init(bg: $0.bgHex, fg: $0.fgHex) },
-            colorIndex: Int32(lecture.colorIndex),
-            course_title: lecture.courseTitle,
-            credit: lecture.credit,
+            classPlaceAndTimes: lecture.timePlaces.toDTO(),
+            courseTitle: lecture.courseTitle,
+            credit: lecture.credit.map(Int32.init),
+            customColor: color.customColor,
             instructor: lecture.instructor,
-            is_forced: overrideOnConflict,
-            remark: lecture.remark
+            isForced: overrideOnConflict,
+            paletteIndex: color.paletteIndex,
+            remark: lecture.remark,
+            resetFields: []
         )
-        return try await apiClient.modifyTimetableLecture(
+        return try await apiClient.modifyLecture(
             path: .init(timetableId: timetableID.rawValue, timetableLectureId: lectureID.rawValue),
-            query: .init(isForced: overrideOnConflict),
             body: .json(requestDto)
-        ).ok.body.json.toTimetable()
+        ).ok.body.json.toTimetable(userID: currentUserID)
     }
 
     public func addCustomLecture(
@@ -64,55 +58,40 @@ public struct LectureAPIRepository: LectureRepository {
         lecture: Lecture,
         overrideOnConflict: Bool
     ) async throws -> Timetable {
-        let timePlaces = try lecture.timePlaces
-            .map {
-                try Components.Schemas.ClassPlaceAndTimeLegacyRequestDto(
-                    day: require(.init(rawValue: $0.day.rawValue)),
-                    endMinute: Int32($0.endTime.absoluteMinutes),
-                    place: $0.place,
-                    startMinute: Int32($0.startTime.absoluteMinutes)
-                )
-            }
-        let requestDto = Components.Schemas.CustomTimetableLectureAddLegacyRequestDto(
-            class_time_json: timePlaces,
-            color: lecture.customColor.flatMap { .init(bg: $0.bgHex, fg: $0.fgHex) },
-            colorIndex: Int32(lecture.colorIndex),
-            course_title: lecture.courseTitle,
-            credit: lecture.credit,
+        let color = lecture.colorSelection
+        let requestDto = try Components.Schemas.CustomTimetableLectureAddRequest(
+            classPlaceAndTimes: lecture.timePlaces.toDTO(),
+            courseTitle: lecture.courseTitle,
+            credit: lecture.credit.map(Int32.init),
+            customColor: color.customColor,
             instructor: lecture.instructor,
-            is_forced: overrideOnConflict,
+            isForced: overrideOnConflict,
+            paletteIndex: color.paletteIndex,
             remark: lecture.remark
         )
         return try await apiClient.addCustomLecture(
             path: .init(timetableId: timetableID.rawValue),
             body: .json(requestDto)
-        ).ok.body.json.toTimetable()
+        ).ok.body.json.toTimetable(userID: currentUserID)
     }
 
     public func resetLecture(timetableID: TimetableID, lectureID: TimetableLectureID) async throws -> Timetable {
-        try await apiClient.resetTimetableLecture(
-            path: .init(timetableId: timetableID.rawValue, timetableLectureId: lectureID.rawValue)
-        ).ok.body.json.toTimetable()
+        try await apiClient.resetLecture(
+            path: .init(timetableId: timetableID.rawValue, timetableLectureId: lectureID.rawValue),
+            body: .json(.init(isForced: false))
+        ).ok.body.json.toTimetable(userID: currentUserID)
     }
 
     public func addBookmark(lectureID: LectureID) async throws {
-        let requestDto = Components.Schemas.BookmarkLectureModifyRequest(lecture_id: lectureID.rawValue)
-        _ = try await apiClient.addLecture_1(
-            body: .json(requestDto)
-        ).ok
+        _ = try await apiClient.addBookmarkLecture(path: .init(lectureId: lectureID.rawValue)).ok
     }
 
     public func removeBookmark(lectureID: LectureID) async throws {
-        let requestDto = Components.Schemas.BookmarkLectureModifyRequest(lecture_id: lectureID.rawValue)
-        _ = try await apiClient.deleteBookmark(
-            body: .json(requestDto)
-        ).ok
+        _ = try await apiClient.deleteBookmarkLecture(path: .init(lectureId: lectureID.rawValue)).ok
     }
 
     public func isBookmarked(lectureID: LectureID) async throws -> Bool {
-        try await apiClient.existsBookmarkLecture(
-            path: .init(lectureId: lectureID.rawValue)
-        ).ok.body.json.exists
+        try await apiClient.existsBookmarkLecture(path: .init(lectureId: lectureID.rawValue)).ok.body.json
     }
 
     public func fetchBookmarks(quarter: Quarter) async throws -> [Lecture] {
@@ -124,29 +103,32 @@ public struct LectureAPIRepository: LectureRepository {
         ).ok.body.json
         return try response.lectures.map { try $0.toLecture() }
     }
+
+    private var currentUserID: UserID? {
+        authState.userID
+    }
+}
+
+extension Lecture {
+    /// The server takes either a 0-based index into the theme's colors or a custom color.
+    fileprivate var colorSelection: (paletteIndex: Int32?, customColor: Components.Schemas.ColorSet?) {
+        if colorIndex > 0 {
+            (Int32(colorIndex - 1), nil)
+        } else {
+            (nil, customColor?.dto)
+        }
+    }
 }
 
 extension Building {
-    init?(dto: Components.Schemas.LectureBuilding) {
-        guard let id = dto.id,
-            let locationInDecimal = dto.locationInDecimal,
-            let locationInDMS = dto.locationInDMS
-        else {
-            return nil
-        }
+    init?(dto: Components.Schemas.BuildingResponse) {
+        guard let location = dto.location else { return nil }
         self.init(
-            id: id,
+            id: String(dto.id),
             number: dto.buildingNumber,
             nameKor: dto.buildingNameKor,
             nameEng: dto.buildingNameEng,
-            locationInDMS: .init(
-                latitude: locationInDMS.latitude,
-                longitude: locationInDMS.longitude
-            ),
-            locationInDecimal: .init(
-                latitude: locationInDecimal.latitude,
-                longitude: locationInDecimal.longitude
-            ),
+            location: Location(latitude: location.latitude, longitude: location.longitude),
             campus: .init(rawValue: dto.campus.rawValue) ?? .GWANAK
         )
     }

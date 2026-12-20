@@ -21,7 +21,7 @@ public final class AuthUserState: AuthState {
 
     public init() {}
 
-    private let store = OSAllocatedUnfairLock(uncheckedState: [AuthStateType: String]())
+    private let store = OSAllocatedUnfairLock(initialState: [AuthStateType: String]())
     public var isAuthenticated: Bool {
         isAuthenticatedLocked.withLock { $0 }
     }
@@ -43,6 +43,8 @@ public final class AuthUserState: AuthState {
             Task { @MainActor in
                 isAuthenticatedSubject.send(true)
             }
+        case .refreshToken:
+            try? Dependency(\.authSecureRepository).wrappedValue.saveRefreshToken(RefreshToken(rawValue: value))
         case .fcmToken:
             userDefaults[\.fcmToken] = value
         }
@@ -52,8 +54,8 @@ public final class AuthUserState: AuthState {
         switch type {
         case .userID:
             store.withLock { $0[.userID] } ?? userDefaults[\.userID]
-        case .accessToken:
-            store.withLock { $0[.accessToken] }
+        case .accessToken, .refreshToken:
+            store.withLock { $0[type] }
         case .fcmToken:
             store.withLock { $0[.fcmToken] } ?? userDefaults[\.fcmToken]
         }
