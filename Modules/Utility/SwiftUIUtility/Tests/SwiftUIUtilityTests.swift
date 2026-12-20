@@ -1,6 +1,9 @@
 import Foundation
 import Testing
 
-@Test func example() {
-    #expect("SwiftUIUtility" == "SwiftUIUtility")
+@Suite
+struct SwiftUIUtilityTests {
+    @Test func example() {
+        #expect("SwiftUIUtility" == "SwiftUIUtility")
+    }
 }

@@ -1,6 +1,9 @@
 import Foundation
 import Testing
 
-@Test func example() {
-    #expect("DependenciesUtility" == "DependenciesUtility")
+@Suite
+struct DependenciesUtilityTests {
+    @Test func example() {
+        #expect("DependenciesUtility" == "DependenciesUtility")
+    }
 }

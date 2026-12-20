@@ -1,6 +1,9 @@
 import Foundation
 import Testing
 
-@Test func example() {
-    #expect("SharedUIMapKit" == "SharedUIMapKit")
+@Suite
+struct SharedUIMapKitTests {
+    @Test func example() {
+        #expect("SharedUIMapKit" == "SharedUIMapKit")
+    }
 }

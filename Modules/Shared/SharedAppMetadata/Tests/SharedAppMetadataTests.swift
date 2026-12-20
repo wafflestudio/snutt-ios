@@ -1,6 +1,9 @@
 import Foundation
 import Testing
 
-@Test func example() {
-    #expect("SharedAppMetadata" == "SharedAppMetadata")
+@Suite
+struct SharedAppMetadataTests {
+    @Test func example() {
+        #expect("SharedAppMetadata" == "SharedAppMetadata")
+    }
 }

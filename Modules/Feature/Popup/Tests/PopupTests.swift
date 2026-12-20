@@ -1,6 +1,9 @@
 import Foundation
 import Testing
 
-@Test func example() {
-    #expect("Popup" == "Popup")
+@Suite
+struct PopupTests {
+    @Test func example() {
+        #expect("Popup" == "Popup")
+    }
 }

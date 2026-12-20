@@ -1,6 +1,9 @@
 import Foundation
 import Testing
 
-@Test func example() {
-    #expect("SharedUIWebKit" == "SharedUIWebKit")
+@Suite
+struct SharedUIWebKitTests {
+    @Test func example() {
+        #expect("SharedUIWebKit" == "SharedUIWebKit")
+    }
 }
