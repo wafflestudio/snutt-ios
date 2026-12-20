@@ -15,7 +15,11 @@ public struct ThemeAPIRepository: ThemeRepository {
     public init() {}
 
     public func fetchThemes() async throws -> [Theme] {
-        try await apiClient.getThemes().ok.body.json.map { $0.toTheme() }
+        // The server lists themes from the oldest. Show the user's newest themes first, after the built-in ones.
+        let themes = try await apiClient.getThemes().ok.body.json
+        let builtInThemes = themes.filter { $0.kind == .BUILTIN }
+        let userThemes = themes.filter { $0.kind != .BUILTIN }.sorted { $0.id > $1.id }
+        return (builtInThemes + userThemes).map { $0.toTheme() }
     }
 
     public func updateTheme(theme: Theme) async throws -> Theme {

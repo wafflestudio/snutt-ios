@@ -30,14 +30,14 @@ public struct TimetableAPIRepository: TimetableRepository {
     }
 
     public func fetchTimetableMetadataList() async throws -> [TimetableMetadata] {
-        try await apiClient.getTimetableBriefs().ok.body.json.map { try $0.toTimetableMetadata() }
+        try await apiClient.getTimetableBriefs().ok.body.json.toTimetableMetadataList()
     }
 
     public func updateTimetableTitle(timetableID: TimetableID, title: String) async throws -> [TimetableMetadata] {
         try await apiClient.modifyTimetable(
             path: .init(timetableId: timetableID.rawValue),
             body: .json(.init(title: title))
-        ).ok.body.json.map { try $0.toTimetableMetadata() }
+        ).ok.body.json.toTimetableMetadataList()
     }
 
     public func updateTimetableTheme(timetableID: TimetableID, theme: Theme) async throws -> Timetable {
@@ -56,15 +56,13 @@ public struct TimetableAPIRepository: TimetableRepository {
     }
 
     public func copyTimetable(timetableID: TimetableID) async throws -> [TimetableMetadata] {
-        try await apiClient.copyTimetable(path: .init(timetableId: timetableID.rawValue)).ok.body.json.map {
-            try $0.toTimetableMetadata()
-        }
+        try await apiClient.copyTimetable(path: .init(timetableId: timetableID.rawValue)).ok.body.json
+            .toTimetableMetadataList()
     }
 
     public func deleteTimetable(timetableID: TimetableID) async throws -> [TimetableMetadata] {
-        try await apiClient.deleteTimetable(path: .init(timetableId: timetableID.rawValue)).ok.body.json.map {
-            try $0.toTimetableMetadata()
-        }
+        try await apiClient.deleteTimetable(path: .init(timetableId: timetableID.rawValue)).ok.body.json
+            .toTimetableMetadataList()
     }
 
     public func addLecture(
@@ -96,12 +94,19 @@ public struct TimetableAPIRepository: TimetableRepository {
                     year: Int32(quarter.year)
                 )
             )
-        ).ok.body.json.map { try $0.toTimetableMetadata() }
+        ).ok.body.json.toTimetableMetadataList()
     }
 
     /// Timetable responses don't name their owner, and this repository only reads the user's own timetables.
     private var currentUserID: UserID? {
         authState.userID
+    }
+}
+
+extension [Components.Schemas.TimetableBriefResponse] {
+    /// From the oldest timetable to the newest. The server doesn't guarantee an order.
+    fileprivate func toTimetableMetadataList() throws -> [TimetableMetadata] {
+        try sorted { $0.id < $1.id }.map { try $0.toTimetableMetadata() }
     }
 }
 
