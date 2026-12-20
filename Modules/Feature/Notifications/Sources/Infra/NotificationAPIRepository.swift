@@ -27,7 +27,7 @@ struct NotificationAPIRepository: NotificationRepository, NotificationCountRepos
                     title: $0.title,
                     message: $0.message,
                     createdAt: Date(epochMilliseconds: $0.createdAt),
-                    type: require(NotificationType(rawValue: $0._type.rawValue)),
+                    type: NotificationType(rawValue: $0._type.rawValue) ?? .normal,
                     userID: $0.userId.map { UserID(rawValue: $0) },
                     deeplink: $0.deeplink.flatMap { URL(string: $0) }
                 )
