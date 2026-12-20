@@ -26,12 +26,13 @@ public struct LectureAPIRepository: LectureRepository {
     public func updateLecture(
         timetableID: TimetableID,
         lecture: Lecture,
+        colorChanged: Bool,
         overrideOnConflict: Bool
     ) async throws -> Timetable {
         guard let lectureID = lecture.timetableLectureID else {
             throw LocalizedErrorCode.lectureNotFound
         }
-        let color = lecture.colorSelection
+        let color = colorChanged ? lecture.colorSelection : (paletteIndex: nil, customColor: nil)
         let requestDto = try Components.Schemas.TimetableLectureModifyRequest(
             academicYear: lecture.academicYear,
             category: lecture.category,

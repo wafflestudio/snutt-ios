@@ -32,7 +32,7 @@ struct LectureRepositoryKey: DependencyKey {
         let spy = LectureRepositorySpy()
         spy.fetchBuildingListPlacesReturnValue = []
         spy.isBookmarkedLectureIDReturnValue = false
-        spy.updateLectureTimetableIDLectureOverrideOnConflictReturnValue = PreviewHelpers.preview(id: 1)
+        spy.updateLectureTimetableIDLectureColorChangedOverrideOnConflictReturnValue = PreviewHelpers.preview(id: 1)
         spy.addCustomLectureTimetableIDLectureOverrideOnConflictReturnValue = PreviewHelpers.preview(id: 1)
         spy.resetLectureTimetableIDLectureIDReturnValue = PreviewHelpers.preview(id: 1)
         spy.fetchBookmarksQuarterReturnValue = []
