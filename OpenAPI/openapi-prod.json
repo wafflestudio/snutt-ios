@@ -857,6 +857,13 @@
       },
       "DiarySubmissionRequestDto" : {
         "properties" : {
+          "classDate" : {
+            "format" : "date",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
           "comment" : {
             "type" : "string"
           },
@@ -917,6 +924,13 @@
       },
       "DiarySubmissionSummaryResponse" : {
         "properties" : {
+          "classDate" : {
+            "format" : "date",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
           "comment" : {
             "type" : "string"
           },
@@ -970,6 +984,37 @@
         ],
         "type" : "object"
       },
+      "DiaryTargetCandidateResponse" : {
+        "properties" : {
+          "courseTitle" : {
+            "type" : "string"
+          },
+          "heldToday" : {
+            "type" : "boolean"
+          },
+          "lastClassDate" : {
+            "format" : "date",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "lectureId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "writable" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [
+          "courseTitle",
+          "heldToday",
+          "lectureId",
+          "writable"
+        ],
+        "type" : "object"
+      },
       "DiaryTargetLectureResponse" : {
         "properties" : {
           "classPlaceAndTimes" : {
@@ -989,6 +1034,13 @@
             ]
           },
           "instructor" : {
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "lastClassDate" : {
+            "format" : "date",
             "type" : [
               "string",
               "null"
@@ -1819,6 +1871,7 @@
               "/problems/invalid-theme-color-count",
               "/problems/not-default-theme",
               "/problems/too-many-files",
+              "/problems/update-app-version",
               "/problems/email-already-verified",
               "/problems/too-many-verification-code-requests",
               "/problems/invalid-verification-code",
@@ -1838,12 +1891,14 @@
               "/problems/invalid-evaluation-sort",
               "/problems/invalid-cursor",
               "/problems/diary-submission-too-frequent",
+              "/problems/diary-class-date-invalid",
               "/problems/social-login-failed",
               "/problems/invalid-apple-login-token",
               "/problems/expired-access-token",
               "/problems/invalid-refresh-token",
               "/problems/missing-access-token",
               "/problems/not-my-evaluation",
+              "/problems/not-allowed-in-prod",
               "/problems/wrong-api-key",
               "/problems/invalid-access-token",
               "/problems/invalid-legacy-token",
@@ -1888,6 +1943,7 @@
               "/problems/not-custom-theme",
               "/problems/duplicate-popup-key",
               "/problems/already-downloaded-theme",
+              "/problems/cannot-download-own-theme",
               "/problems/duplicate-social-account",
               "/problems/cannot-remove-last-auth-provider",
               "/problems/duplicate-evaluation",
@@ -2364,6 +2420,10 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "isMine" : {
+            "description" : "현재 사용자가 게시한 게시물인지. 익명 게시물은 authorId가 null이므로 이 값으로 판단한다",
+            "type" : "boolean"
+          },
           "listed" : {
             "type" : "boolean"
           },
@@ -2376,6 +2436,7 @@
           "colors",
           "downloadCount",
           "id",
+          "isMine",
           "listed",
           "name"
         ],
@@ -2429,7 +2490,11 @@
           "name" : {
             "type" : "string"
           },
+          "publication" : {
+            "$ref" : "#/components/schemas/ThemePublicationResponse"
+          },
           "publicationId" : {
+            "description" : "DOWNLOADED 테마의 원본 게시물 id. CUSTOM 테마의 게시 여부는 publication을 본다",
             "format" : "int64",
             "type" : [
               "integer",
@@ -2595,6 +2660,13 @@
           },
           "isForced" : {
             "type" : "boolean"
+          },
+          "legacyColorIndex" : {
+            "format" : "int32",
+            "type" : [
+              "integer",
+              "null"
+            ]
           },
           "paletteIndex" : {
             "format" : "int32",
@@ -4687,6 +4759,74 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/DiaryTargetLectureResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [
+          {
+            "bearer" : [
+
+            ],
+            "clientKey" : [
+
+            ],
+            "osType" : [
+
+            ]
+          }
+        ],
+        "tags" : [
+          "diary-controller"
+        ]
+      }
+    },
+    "/v2/diaries/targets" : {
+      "get" : {
+        "operationId" : "getTargetLectureCandidates",
+        "parameters" : [
+          {
+            "in" : "query",
+            "name" : "year",
+            "required" : true,
+            "schema" : {
+              "format" : "int32",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "semester",
+            "required" : true,
+            "schema" : {
+              "enum" : [
+                1,
+                2,
+                3,
+                4
+              ],
+              "format" : "int32",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "4XX" : {
+            "$ref" : "#/components/responses/ProblemDetails"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/ProblemDetails"
+          },
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/DiaryTargetCandidateResponse"
+                  },
+                  "type" : "array"
                 }
               }
             },
