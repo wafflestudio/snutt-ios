@@ -40,7 +40,7 @@ public struct LectureAPIRepository: LectureRepository {
             classification: lecture.classification,
             classPlaceAndTimes: lecture.timePlaces.toDTO(),
             courseTitle: lecture.courseTitle,
-            credit: lecture.credit.map(Int32.init),
+            credit: lecture.credit.map(Int32.init(clamping:)),
             customColor: color.customColor,
             instructor: lecture.instructor,
             isForced: overrideOnConflict,
@@ -63,7 +63,7 @@ public struct LectureAPIRepository: LectureRepository {
         let requestDto = try Components.Schemas.CustomTimetableLectureAddRequest(
             classPlaceAndTimes: lecture.timePlaces.toDTO(),
             courseTitle: lecture.courseTitle,
-            credit: lecture.credit.map(Int32.init),
+            credit: lecture.credit.map(Int32.init(clamping:)),
             customColor: color.customColor,
             instructor: lecture.instructor,
             isForced: overrideOnConflict,
