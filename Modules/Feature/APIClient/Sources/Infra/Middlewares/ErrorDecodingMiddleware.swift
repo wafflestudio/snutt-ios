@@ -21,12 +21,15 @@ public struct ErrorDecodingMiddleware: ClientMiddleware {
         next: @Sendable (HTTPRequest, HTTPBody?, URL) async throws -> (HTTPResponse, HTTPBody?)
     ) async throws -> (HTTPResponse, HTTPBody?) {
         let (response, body) = try await next(request, body, baseURL)
-        if response.status.code >= 500 {
+        // The server explains a `502`, such as a failed social login provider. Other server errors have no details.
+        if response.status.code >= 500, response.status != .badGateway {
             throw LocalizedErrorCode.serverFault
         }
         guard response.status.kind != .successful, let body else { return (response, body) }
         let data = try await Data(collecting: body, upTo: .max)
         guard let problem = try? JSONDecoder().decode(ServerProblem.self, from: data) else {
+            // A gateway in front of the server may also answer with a `502` of its own.
+            if response.status == .badGateway { throw LocalizedErrorCode.serverFault }
             return (response, HTTPBody(data))
         }
         throw problem
