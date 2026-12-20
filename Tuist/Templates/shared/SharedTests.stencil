@@ -1,6 +1,9 @@
 import Foundation
 import Testing
 
-@Test func example() {
-    #expect("{{ name }}" == "{{ name }}")
+@Suite
+struct {{ name }}Tests {
+    @Test func example() {
+        #expect("{{ name }}" == "{{ name }}")
+    }
 }
