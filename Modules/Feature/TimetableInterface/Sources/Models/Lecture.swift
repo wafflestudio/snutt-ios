@@ -111,7 +111,8 @@ extension Components.Schemas.TimetableLectureResponse {
     public func toLecture() throws -> Lecture {
         let isCustom = lectureId == nil
         return Lecture(
-            id: LectureID(rawValue: lectureId ?? id),
+            // A custom lecture isn't in the course book. Negative, so it never equals the ID of one that is.
+            id: LectureID(rawValue: lectureId ?? -id),
             timetableLectureID: TimetableLectureID(rawValue: id),
             courseTitle: courseTitle,
             timePlaces: try classPlaceAndTimes.toTimePlaces(isCustom: isCustom),
