@@ -31,14 +31,14 @@ public struct AuthUseCase: AuthUseCaseProtocol {
             return
         }
         if let accessToken = secureRepository.getAccessToken() {
-            authState.set(.accessToken, value: accessToken)
+            authState.set(.accessToken, value: accessToken.rawValue)
         }
     }
 
     public func loginWithLocalID(localID: Username, localPassword: String) async throws {
         let response = try await authRepository.loginWithLocalID(localID: localID, localPassword: localPassword)
         try secureRepository.saveAccessToken(response.accessToken)
-        authState.set(.accessToken, value: response.accessToken)
+        authState.set(.accessToken, value: response.accessToken.rawValue)
         authState.set(.userID, value: response.userID.rawValue)
         try await registerPendingFCMTokenIfNeeded()
     }
@@ -50,7 +50,7 @@ public struct AuthUseCase: AuthUseCaseProtocol {
             email: email
         )
         try secureRepository.saveAccessToken(response.accessToken)
-        authState.set(.accessToken, value: response.accessToken)
+        authState.set(.accessToken, value: response.accessToken.rawValue)
         authState.set(.userID, value: response.userID.rawValue)
         try await registerPendingFCMTokenIfNeeded()
     }
@@ -59,14 +59,14 @@ public struct AuthUseCase: AuthUseCaseProtocol {
         let providerToken = try await socialAuthServiceProvider.provider(for: provider).authenticate()
         let response = try await authRepository.loginWithSocial(provider: provider, providerToken: providerToken)
         try secureRepository.saveAccessToken(response.accessToken)
-        authState.set(.accessToken, value: response.accessToken)
+        authState.set(.accessToken, value: response.accessToken.rawValue)
         authState.set(.userID, value: response.userID.rawValue)
         try await registerPendingFCMTokenIfNeeded()
     }
 
     public func logout() async throws {
         analyticsLogger.logEvent(AnalyticsAction.logout)
-        if let fcmToken = authState.get(.fcmToken) {
+        if let fcmToken = authState.get(.fcmToken).map(FCMToken.init(rawValue:)) {
             try? await authRepository.logout(fcmToken: fcmToken)
         } else {
             Logger.auth.warning("FCM token is not found. Check your firebase settings.")
@@ -76,8 +76,8 @@ public struct AuthUseCase: AuthUseCaseProtocol {
         authState.clear()
     }
 
-    public func registerFCMToken(_ token: String) async throws {
-        authState.set(.fcmToken, value: token)
+    public func registerFCMToken(_ token: FCMToken) async throws {
+        authState.set(.fcmToken, value: token.rawValue)
         // register fcm token only when `accessToken` exists
         guard authState.get(.accessToken) != nil else { return }
         try await authRepository.addDevice(fcmToken: token)
@@ -92,7 +92,7 @@ public struct AuthUseCase: AuthUseCaseProtocol {
 
     private func registerPendingFCMTokenIfNeeded() async throws {
         guard authState.get(.accessToken) != nil else { return }
-        guard let fcmToken = authState.get(.fcmToken) else { return }
+        guard let fcmToken = authState.get(.fcmToken).map(FCMToken.init(rawValue:)) else { return }
         try await authRepository.addDevice(fcmToken: fcmToken)
     }
 }

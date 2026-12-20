@@ -23,7 +23,7 @@ public struct ThemeAPIRepository: ThemeRepository {
 
     public func updateTheme(theme: Theme) async throws -> Theme {
         try await apiClient.modifyTheme(
-            path: .init(themeId: theme.id),
+            path: .init(themeId: theme.id.rawValue),
             body: .json(
                 theme.toModifyPayload()
             )
@@ -38,12 +38,12 @@ public struct ThemeAPIRepository: ThemeRepository {
         ).ok.body.json.toTheme()
     }
 
-    public func deleteTheme(themeId: String) async throws {
-        _ = try await apiClient.deleteTheme(path: .init(themeId: themeId)).ok
+    public func deleteTheme(themeId: ThemeID) async throws {
+        _ = try await apiClient.deleteTheme(path: .init(themeId: themeId.rawValue)).ok
     }
 
-    public func copyTheme(themeId: String) async throws -> Theme {
-        try await apiClient.copyTheme(path: .init(themeId: themeId)).ok.body.json.toTheme()
+    public func copyTheme(themeId: ThemeID) async throws -> Theme {
+        try await apiClient.copyTheme(path: .init(themeId: themeId.rawValue)).ok.body.json.toTheme()
     }
 }
 
@@ -100,7 +100,7 @@ extension Components.Schemas.TimetableThemeDto {
             case .PUBLISHED: .customPublished
             }
         return try .init(
-            id: require(id),
+            id: ThemeID(rawValue: require(id)),
             name: name,
             colors: colors,
             status: status

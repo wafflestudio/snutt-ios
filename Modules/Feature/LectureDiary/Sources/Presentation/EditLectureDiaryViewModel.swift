@@ -25,7 +25,7 @@ public final class EditLectureDiaryViewModel {
     private(set) var questionnaireState: QuestionnaireState = .loading
     var classTypes: [AnswerOption] = []
     var selectedClassTypes: ClassTypeSelection = .init()
-    private(set) var selectedAnswers: [String: Int] = [:]  // questionID -> answerIndex
+    private(set) var selectedAnswers: [DiaryQuestionID: Int] = [:]  // questionID -> answerIndex
     var extraComment: String = ""
 
     let target: DiaryTargetLecture
@@ -87,7 +87,7 @@ public final class EditLectureDiaryViewModel {
         }
     }
 
-    func selectAnswer(questionID: String, answerIndex: Int) {
+    func selectAnswer(questionID: DiaryQuestionID, answerIndex: Int) {
         selectedAnswers[questionID] = answerIndex
     }
 

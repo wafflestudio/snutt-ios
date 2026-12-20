@@ -13,7 +13,7 @@ import TimetableInterface
 
 struct ExpandableDiarySummaryCell: View {
     let diaryList: [DiarySummary]
-    let onDelete: (String) -> Void
+    let onDelete: (DiaryID) -> Void
 
     @State private var isExpanded: Bool = false
     @State private var showDeleteAlert: Bool = false

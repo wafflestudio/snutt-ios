@@ -7,6 +7,8 @@
 //
 
 import Foundation
+import Tagged
+import TimetableInterface
 
 public struct QuestionnaireItem: Sendable {
     public let lectureTitle: String
@@ -15,13 +17,13 @@ public struct QuestionnaireItem: Sendable {
 }
 
 public struct QuestionItem: Sendable, Identifiable, Equatable {
-    public let id: String
+    public let id: DiaryQuestionID
     public let question: String
     public let subQuestion: String?
     public let options: [AnswerOption]
 
     public init(
-        id: String,
+        id: DiaryQuestionID,
         question: String,
         subQuestion: String?,
         options: [AnswerOption]
@@ -34,7 +36,7 @@ public struct QuestionItem: Sendable, Identifiable, Equatable {
 }
 
 public struct NextLecture: Sendable {
-    public let id: String
+    public let id: LectureID
     public let title: String
 }
 #endif

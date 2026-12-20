@@ -23,7 +23,7 @@ struct FriendsAPIRepository: FriendsRepository {
         let response = try await apiClient.getFriends(query: .init(state: state.rawValue)).ok.body.json
         return response.content.map { dto in
             Friend(
-                id: dto.id,
+                id: FriendID(rawValue: dto.id),
                 userId: UserID(rawValue: dto.userId),
                 nickname: dto.nickname.nickname,
                 tag: dto.nickname.tag,
@@ -37,39 +37,39 @@ struct FriendsAPIRepository: FriendsRepository {
         _ = try await apiClient.requestFriend(body: .json(request))
     }
 
-    func acceptFriend(friendID: String) async throws {
-        _ = try await apiClient.acceptFriend(path: .init(friendId: friendID)).ok
+    func acceptFriend(friendID: FriendID) async throws {
+        _ = try await apiClient.acceptFriend(path: .init(friendId: friendID.rawValue)).ok
     }
 
-    func declineFriend(friendID: String) async throws {
-        _ = try await apiClient.declineFriend(path: .init(friendId: friendID)).ok
+    func declineFriend(friendID: FriendID) async throws {
+        _ = try await apiClient.declineFriend(path: .init(friendId: friendID.rawValue)).ok
     }
 
-    func breakFriend(friendID: String) async throws {
-        _ = try await apiClient.breakFriend(path: .init(friendId: friendID)).ok
+    func breakFriend(friendID: FriendID) async throws {
+        _ = try await apiClient.breakFriend(path: .init(friendId: friendID.rawValue)).ok
     }
 
-    func updateFriendDisplayName(friendID: String, displayName: String) async throws {
+    func updateFriendDisplayName(friendID: FriendID, displayName: String) async throws {
         let updateRequest = Components.Schemas.UpdateFriendDisplayNameRequest(displayName: displayName)
         _ = try await apiClient.updateFriendDisplayName(
-            path: .init(friendId: friendID),
+            path: .init(friendId: friendID.rawValue),
             body: .json(updateRequest)
         ).ok
     }
 
     // MARK: - Friend's Timetable
 
-    func getFriendCoursebooks(friendID: String) async throws -> [Quarter] {
-        let coursebooks = try await apiClient.getCoursebooks(path: .init(friendId: friendID)).ok.body.json
+    func getFriendCoursebooks(friendID: FriendID) async throws -> [Quarter] {
+        let coursebooks = try await apiClient.getCoursebooks(path: .init(friendId: friendID.rawValue)).ok.body.json
         return coursebooks.map { dto in
             let semester = Semester(rawValue: Int(dto.semester.rawValue)) ?? .first
             return Quarter(year: Int(dto.year), semester: semester)
         }
     }
 
-    func getFriendPrimaryTable(friendID: String, quarter: Quarter) async throws -> Timetable {
+    func getFriendPrimaryTable(friendID: FriendID, quarter: Quarter) async throws -> Timetable {
         let timetableDto = try await apiClient.getPrimaryTable(
-            path: .init(friendId: friendID),
+            path: .init(friendId: friendID.rawValue),
             query: .init(
                 semester: require(.init(rawValue: quarter.semester.rawValue)),
                 year: Int32(quarter.year)
@@ -91,7 +91,7 @@ struct FriendsAPIRepository: FriendsRepository {
             path: .init(requestToken: requestToken)
         ).ok.body.json
         return Friend(
-            id: response.id,
+            id: FriendID(rawValue: response.id),
             userId: UserID(rawValue: response.userId),
             nickname: response.nickname.nickname,
             tag: response.nickname.tag,
@@ -116,7 +116,7 @@ extension Components.Schemas.TimetableDto {
 
         let themeType: ThemeType =
             if let themeId {
-                .customTheme(themeID: themeId)
+                .customTheme(themeID: ThemeID(rawValue: themeId))
             } else {
                 .builtInTheme(builtInTheme)
             }

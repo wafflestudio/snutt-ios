@@ -42,10 +42,10 @@ public struct TimetableAPIRepository: TimetableRepository {
     public func updateTimetableTheme(timetableID: TimetableID, theme: Theme) async throws -> Timetable {
         let dto: Components.Schemas.TimetableModifyThemeRequestDto =
             switch theme.type {
-            case let .builtInTheme(theme):
+            case .builtInTheme(let theme):
                 .init(theme: .init(rawValue: theme.toPayload().rawValue))
-            case let .customTheme(themeID):
-                .init(theme: nil, themeId: themeID)
+            case .customTheme(let themeID):
+                .init(theme: nil, themeId: themeID.rawValue)
             }
         return try await apiClient.modifyTimetableTheme(
             path: .init(timetableId: timetableID.rawValue),
@@ -128,7 +128,7 @@ extension Components.Schemas.TimetableLegacyDto {
             }
         let themeType: ThemeType =
             if let themeId {
-                .customTheme(themeID: themeId)
+                .customTheme(themeID: ThemeID(rawValue: themeId))
             } else {
                 .builtInTheme(builtInTheme)
             }

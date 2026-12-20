@@ -97,7 +97,7 @@ struct IdentifiableColor: Identifiable, Hashable {
 extension Theme {
     fileprivate static var newTheme: Theme {
         .init(
-            id: UUID().uuidString,
+            id: ThemeID(rawValue: UUID().uuidString),
             name: "새 테마",
             colors: [
                 .init(fgHex: "#FFFFFF", bgHex: "#1BD0C8")

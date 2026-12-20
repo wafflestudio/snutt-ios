@@ -121,7 +121,7 @@ public struct LectureDiaryListView: View {
         }
     }
 
-    private func deleteDiary(_ id: String) {
+    private func deleteDiary(_ id: DiaryID) {
         errorAlertHandler.withAlert {
             try await viewModel.deleteDiary(id: id)
         }

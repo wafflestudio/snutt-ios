@@ -9,10 +9,11 @@ import Foundation
 import MemberwiseInit
 import SwiftUI
 import SwiftUIUtility
+import Tagged
 
 @MemberwiseInit(.public)
 public struct Theme: Identifiable, Sendable, Codable, Equatable {
-    public let id: String
+    public let id: ThemeID
     public var name: String
     public var colors: [LectureColor]
     public let status: Status

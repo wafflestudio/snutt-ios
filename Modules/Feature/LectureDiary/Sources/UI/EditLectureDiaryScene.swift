@@ -128,7 +128,7 @@ struct EditLectureDiaryScene: View {
             case .writeNext(let nextLecture):
                 onWriteNext(
                     LectureDiaryWriteRoute(
-                        target: .init(lectureID: LectureID(rawValue: nextLecture.id), lectureTitle: nextLecture.title),
+                        target: .init(lectureID: nextLecture.id, lectureTitle: nextLecture.title),
                         referrer: .next
                     )
                 )

@@ -17,6 +17,6 @@ public protocol LectureDiaryRepository: Sendable {
     func fetchDiaryList() async throws -> [DiarySubmissionsOfYearSemester]
     func fetchQuestionnaire(for lectureID: LectureID, with classTypes: [String]) async throws -> QuestionnaireItem
     func submitDiary(_ submission: DiarySubmission) async throws
-    func deleteDiary(diaryID: String) async throws
+    func deleteDiary(diaryID: DiaryID) async throws
 }
 #endif

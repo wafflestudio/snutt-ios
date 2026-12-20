@@ -5,19 +5,21 @@
 //  Copyright © 2026 wafflestudio.com. All rights reserved.
 //
 
+import Tagged
+
 public enum ThemeType: Codable, Sendable, Equatable, Identifiable {
-    public var id: String {
+    public var id: ThemeID {
         switch self {
-        case let .builtInTheme(theme):
+        case .builtInTheme(let theme):
             theme.id
-        case let .customTheme(themeID):
+        case .customTheme(let themeID):
             themeID
         }
     }
 
     /// 내장된 테마
     case builtInTheme(Theme)
-    case customTheme(themeID: String)
+    case customTheme(themeID: ThemeID)
 }
 
 extension Theme {

@@ -7,9 +7,10 @@
 
 import AuthInterface
 import Foundation
+import Tagged
 
 public struct Friend: Sendable, Equatable, Identifiable {
-    public let id: String
+    public let id: FriendID
     public let userId: UserID
     public let nickname: String
     public let tag: String
@@ -20,7 +21,7 @@ public struct Friend: Sendable, Equatable, Identifiable {
     }
 
     public init(
-        id: String,
+        id: FriendID,
         userId: UserID,
         nickname: String,
         tag: String,

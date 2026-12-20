@@ -5,6 +5,7 @@
 //  Copyright © 2026 wafflestudio.com. All rights reserved.
 //
 
+import APIClientInterface
 import AuthInterface
 import Combine
 import Dependencies
@@ -37,7 +38,7 @@ public final class AuthUserState: AuthState {
         case .userID:
             userDefaults[\.userID] = value
         case .accessToken:
-            try? Dependency(\.authSecureRepository).wrappedValue.saveAccessToken(value)
+            try? Dependency(\.authSecureRepository).wrappedValue.saveAccessToken(AccessToken(rawValue: value))
             isAuthenticatedLocked.withLock { $0 = true }
             Task { @MainActor in
                 isAuthenticatedSubject.send(true)

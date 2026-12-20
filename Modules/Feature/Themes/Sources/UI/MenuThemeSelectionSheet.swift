@@ -28,8 +28,8 @@ struct MenuThemeSelectionSheet: View {
             switch self {
             case .new:
                 return "new"
-            case let .theme(theme):
-                return theme.id
+            case .theme(let theme):
+                return theme.id.rawValue
             }
         }
 
@@ -37,7 +37,7 @@ struct MenuThemeSelectionSheet: View {
             switch self {
             case .new:
                 return nil
-            case let .theme(theme):
+            case .theme(let theme):
                 return theme
             }
         }
@@ -102,7 +102,7 @@ struct MenuThemeSelectionSheet: View {
             switch selection {
             case .new:
                 isNewThemePresented = true
-            case let .theme(theme):
+            case .theme(let theme):
                 themeViewModel.selectTheme(theme)
             }
         } label: {
@@ -113,7 +113,7 @@ struct MenuThemeSelectionSheet: View {
                         ThemesAsset.themeNew.swiftUIImage
                             .resizable()
                             .scaledToFit()
-                    case let .theme(theme):
+                    case .theme(let theme):
                         ThemeIcon(theme: theme)
                     }
                 }
@@ -147,7 +147,7 @@ struct MenuThemeSelectionSheet: View {
         switch selection {
         case .new:
             return ThemesStrings.newTheme
-        case let .theme(theme):
+        case .theme(let theme):
             return theme.name
         }
     }

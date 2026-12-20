@@ -70,7 +70,7 @@ public final class LectureDiaryListViewModel {
         selectedQuarter = quarter
     }
 
-    func deleteDiary(id: String) async throws {
+    func deleteDiary(id: DiaryID) async throws {
         try await diaryRepository.deleteDiary(diaryID: id)
         guard case .loaded(let diaries) = diaryListState else { return }
         let updatedDiaries = diaries.compactMap { group in
