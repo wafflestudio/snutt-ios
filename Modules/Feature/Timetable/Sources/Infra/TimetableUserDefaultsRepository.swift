@@ -16,7 +16,10 @@ struct TimetableUserDefaultsRepository: TimetableLocalRepository {
     @Dependency(\.widgetReloader) private var widgetReloader
 
     func loadSelectedTimetable() throws -> Timetable {
-        try userDefaults.object(forKey: TimetableUserDefaultsKeys.currentTimetable.rawValue, type: Timetable.self)
+        guard let data = userDefaults.data(forKey: TimetableUserDefaultsKeys.currentTimetable.rawValue) else {
+            throw UserDefaultsError.notFound
+        }
+        return try JSONDecoder().decode(Timetable.self, from: data)
     }
 
     func storeSelectedTimetable(_ timetable: Timetable) throws {

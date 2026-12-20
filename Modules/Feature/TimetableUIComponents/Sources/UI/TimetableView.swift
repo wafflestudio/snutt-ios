@@ -46,7 +46,7 @@ public struct TimetableView: View {
 // MARK: Preview
 
 @MainActor func makePreviewPainter() -> TimetablePainter {
-    let timetable: Timetable = PreviewHelpers.preview(id: "1")
+    let timetable: Timetable = PreviewHelpers.preview(id: 1)
     return TimetablePainter(
         currentTimetable: timetable,
         selectedLecture: nil,

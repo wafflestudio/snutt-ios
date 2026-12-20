@@ -242,7 +242,7 @@ public class TimetableViewModel: TimetableViewModelProtocol {
         )
 
         return Lecture(
-            id: LectureID(rawValue: UUID().uuidString),
+            id: .draft,
             timetableLectureID: nil,
             courseTitle: "새로운 강의",
             timePlaces: [mondayMorningTimePlace],

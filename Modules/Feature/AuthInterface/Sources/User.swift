@@ -4,40 +4,31 @@ import Tagged
 
 public struct User: Sendable, Codable, Hashable {
     public let id: UserID
-    /// Can be `nil` if the user is very old.
+    /// `nil` if the user signs in only with social accounts.
     public let localID: Username?
     public let email: String?
     public let nickname: Nickname
-    public let notificationCheckedAt: Date
-    public let registeredAt: Date
 
     public init(
         id: UserID,
         localID: Username?,
         email: String?,
-        nickname: Nickname,
-        notificationCheckedAt: Date,
-        registeredAt: Date
+        nickname: Nickname
     ) {
         self.id = id
         self.localID = localID
         self.email = email
         self.nickname = nickname
-        self.notificationCheckedAt = notificationCheckedAt
-        self.registeredAt = registeredAt
     }
 
-    public init(dto: Components.Schemas.UserDto) {
+    public init(dto: Components.Schemas.UserResponse) {
         self.init(
             id: UserID(rawValue: dto.id),
             localID: dto.localId.map(Username.init(rawValue:)),
             email: dto.email,
-            nickname: .init(nickname: dto.nickname.nickname, tag: dto.nickname.tag),
-            notificationCheckedAt: dto.notificationCheckedAt,
-            registeredAt: dto.regDate
+            nickname: .init(nickname: dto.nickname, tag: dto.nicknameTag)
         )
     }
-
 }
 
 public struct Nickname: Sendable, Codable, Hashable, CustomStringConvertible {

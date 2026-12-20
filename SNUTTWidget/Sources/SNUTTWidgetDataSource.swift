@@ -21,10 +21,12 @@ final class SNUTTWidgetDataSource {
     }
 
     var currentTimetable: Timetable? {
-        guard let data = userDefaults.data(forKey: TimetableUserDefaultsKeys.currentTimetable.rawValue),
-            let timetable = try? JSONDecoder().decode(Timetable.self, from: data)
-        else { return nil }
-        return timetable
+        guard let data = userDefaults.data(forKey: TimetableUserDefaultsKeys.currentTimetable.rawValue) else {
+            return nil
+        }
+        let decoder = JSONDecoder()
+        return (try? decoder.decode(Timetable.self, from: data))
+            ?? (try? decoder.decode(LegacyTimetable.self, from: data))?.toTimetable()
     }
 
     var timetableConfiguration: TimetableConfiguration {

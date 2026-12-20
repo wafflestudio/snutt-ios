@@ -21,7 +21,8 @@ public struct TimetableUseCase: Sendable {
 
     func loadLocalRecentTimetable() -> Timetable? {
         guard let timetable = try? timetableLocalRepository.loadSelectedTimetable(),
-            authState.get(.userID) == timetable.userID.rawValue
+            let userID = authState.userID,
+            userID == timetable.userID
         else { return nil }
         return timetable
     }

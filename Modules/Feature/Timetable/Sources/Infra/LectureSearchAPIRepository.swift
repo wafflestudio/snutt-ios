@@ -8,7 +8,6 @@
 import APIClientInterface
 import Dependencies
 import Foundation
-import RegexBuilder
 import TimetableInterface
 
 struct LectureSearchAPIRepository: LectureSearchRepository {
@@ -18,24 +17,23 @@ struct LectureSearchAPIRepository: LectureSearchRepository {
         query: String,
         quarter: Quarter,
         predicates: [SearchPredicate],
-        offset: Int,
+        cursor: PageCursor?,
         limit: Int
-    ) async throws -> [Lecture] {
+    ) async throws -> LectureSearchPage {
         var classification = [String]()
         var credit = [Int32]()
         var academicYear = [String]()
         var department = [String]()
         var category = [String]()
         var categoryPre2025 = [String]()
-        var times = [Components.Schemas.SearchTimeDto]()
-        var timesToExclude = [Components.Schemas.SearchTimeDto]()
-        var sortCriteria: String?
+        var times = [Components.Schemas.SearchTime]()
+        var timesToExclude = [Components.Schemas.SearchTime]()
+        var sort = Components.Schemas.LectureSearchRequest.sortPayload.DEFAULT
         var etc = [String]()
-
         for predicate in predicates {
             switch predicate {
-            case .sortCriteria(let string):
-                sortCriteria = string
+            case .sortCriteria(let criterion):
+                sort = .init(rawValue: criterion.value) ?? .DEFAULT
             case .classification(let string):
                 classification.append(string)
             case .department(let string):
@@ -51,51 +49,40 @@ struct LectureSearchAPIRepository: LectureSearchRepository {
             case .category(let string):
                 category.append(string)
             case .timeInclude(let searchTimeRange):
-                if let day = Components.Schemas.SearchTimeDto.dayPayload(rawValue: searchTimeRange.day) {
-                    times.append(
-                        .init(
-                            day: day,
-                            endMinute: Int32(searchTimeRange.endMinute),
-                            startMinute: Int32(searchTimeRange.startMinute)
-                        )
-                    )
+                if let searchTime = Components.Schemas.SearchTime(searchTimeRange) {
+                    times.append(searchTime)
                 }
             case .timeExclude(let searchTimeRange):
-                if let day = Components.Schemas.SearchTimeDto.dayPayload(rawValue: searchTimeRange.day) {
-                    timesToExclude.append(
-                        .init(
-                            day: day,
-                            endMinute: Int32(searchTimeRange.endMinute),
-                            startMinute: Int32(searchTimeRange.startMinute)
-                        )
-                    )
+                if let searchTime = Components.Schemas.SearchTime(searchTimeRange) {
+                    timesToExclude.append(searchTime)
                 }
             case .etc(let etcType):
                 etc.append(etcType.code)
             }
         }
 
-        let query = try Components.Schemas.SearchQueryLegacy(
-            academic_year: academicYear,
-            category: category,
-            categoryPre2025: categoryPre2025,
-            classification: classification,
-            course_number: nil,
-            credit: credit,
-            department: department,
-            etc: etc.nilIfEmpty(),
+        let request = try Components.Schemas.LectureSearchRequest(
+            academicYear: academicYear.nilIfEmpty(),
+            category: category.nilIfEmpty(),
+            categoryPre2025: categoryPre2025.nilIfEmpty(),
+            classification: classification.nilIfEmpty(),
+            credit: credit.nilIfEmpty(),
+            cursor: cursor?.rawValue,
+            department: department.nilIfEmpty(),
+            etcTags: etc.nilIfEmpty(),
             limit: Int32(limit),
-            offset: Int64(offset),
-            page: 20,
+            query: query,
             semester: require(.init(rawValue: quarter.semester.rawValue)),
-            sortCriteria: sortCriteria,
-            times: times,
-            timesToExclude: timesToExclude,
-            title: query,
+            sort: sort,
+            times: times.nilIfEmpty(),
+            timesToExclude: timesToExclude.nilIfEmpty(),
             year: Int32(quarter.year)
         )
-        let response = try await apiClient.searchLectures(body: .json(query))
-        return try response.ok.body.json.map { try $0.toLecture() }
+        let response = try await apiClient.searchLectures(body: .json(request)).ok.body.json
+        return try LectureSearchPage(
+            lectures: response.content.map { try $0.toLecture() },
+            nextCursor: response.last ? nil : response.cursor.map(PageCursor.init(rawValue:))
+        )
     }
 
     func fetchSearchPredicates(quarter: Quarter) async throws -> [SearchPredicate] {
@@ -106,25 +93,27 @@ struct LectureSearchAPIRepository: LectureSearchRepository {
             )
         )
         let json = try response.ok.body.json
-        var searchPredicates: [SearchPredicate] = json.sortCriteria.map { .sortCriteria($0) }
-        searchPredicates.append(contentsOf: json.academic_year.map { .academicYear($0) })
+        var searchPredicates: [SearchPredicate] = json.sortCriteria.map {
+            .sortCriteria(SortCriterion(label: $0.label, value: $0.value))
+        }
+        searchPredicates.append(contentsOf: json.academicYear.map { .academicYear($0) })
         searchPredicates.append(contentsOf: json.category.map { .category($0) })
         searchPredicates.append(contentsOf: json.classification.map { .classification($0) })
         searchPredicates.append(contentsOf: json.categoryPre2025.map { .categoryPre2025($0) })
-        searchPredicates.append(
-            contentsOf: json.credit
-                .compactMap {
-                    let regex = Regex { OneOrMore(.digit) }
-                    let output = $0.firstMatch(of: regex)?.output
-                    return output.flatMap { Int($0) }.flatMap { .credit($0) }
-                }
-        )
+        searchPredicates.append(contentsOf: json.credit.map { .credit(Int($0)) })
         searchPredicates.append(contentsOf: json.department.map { .department($0) })
         searchPredicates.append(contentsOf: json.instructor.map { .instructor($0) })
         searchPredicates.append(.etc(.english))
         searchPredicates.append(.etc(.army))
         searchPredicates.append(.etc(.recommended))
         return searchPredicates
+    }
+}
+
+extension Components.Schemas.SearchTime {
+    fileprivate init?(_ range: SearchTimeRange) {
+        guard let day = dayPayload(rawValue: range.day) else { return nil }
+        self.init(day: day, endMinute: Int32(range.endMinute), startMinute: Int32(range.startMinute))
     }
 }
 

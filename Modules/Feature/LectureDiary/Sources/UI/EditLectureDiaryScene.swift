@@ -339,7 +339,7 @@ extension EditLectureDiaryScene {
 
 #Preview {
     EditLectureDiaryScene(
-        route: .init(target: .init(lectureID: "1", lectureTitle: "컴퓨터의 개념 및 실습"), referrer: .push)
+        route: .init(target: .init(lectureID: 1, lectureTitle: "컴퓨터의 개념 및 실습"), referrer: .push)
     )
 }
 #endif

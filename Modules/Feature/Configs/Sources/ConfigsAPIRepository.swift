@@ -9,8 +9,8 @@ public struct ConfigsAPIRepository: ConfigsRepository {
     public init() {}
 
     public func fetchConfigs() async throws -> ConfigsModel {
-        let configsDict = try await apiClient.getConfigs_1(.init()).ok.body.json.additionalProperties.value
-        let jsonData = try JSONSerialization.data(withJSONObject: configsDict)
+        let configs = try await apiClient.getConfigs().ok.body.json.additionalProperties
+        let jsonData = try JSONEncoder().encode(configs)
         return try JSONDecoder().decode(ConfigsModel.self, from: jsonData)
     }
 }

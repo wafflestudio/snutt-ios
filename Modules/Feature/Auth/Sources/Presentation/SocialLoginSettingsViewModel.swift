@@ -37,7 +37,7 @@ final class SocialLoginSettingsViewModel {
         do {
             let providerToken = try await socialAuthServiceProvider.provider(for: provider).authenticate()
             let snuttToken = try await authRepository.linkSocial(provider: provider, providerToken: providerToken)
-            authState.set(.accessToken, value: snuttToken.accessToken.rawValue)
+            authState.setTokens(accessToken: snuttToken.accessToken, refreshToken: snuttToken.refreshToken)
         } catch let error as SocialAuthError {
             if case .cancelled = error.reason {
                 return
@@ -49,7 +49,7 @@ final class SocialLoginSettingsViewModel {
 
     func unlinkSocialProvider(provider: SocialAuthProvider) async throws {
         let snuttToken = try await authRepository.unlinkSocial(provider: provider)
-        authState.set(.accessToken, value: snuttToken.accessToken.rawValue)
+        authState.setTokens(accessToken: snuttToken.accessToken, refreshToken: snuttToken.refreshToken)
         try? await fetchSocialLoginState()
     }
 }

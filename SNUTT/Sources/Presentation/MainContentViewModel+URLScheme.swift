@@ -46,8 +46,8 @@ extension MainContentViewModel {
     }
 
     private func handleTimetableLectureScheme(_ parameters: QueryParameters?) async {
-        guard let timetableIDString = parameters?["timetableId"],
-            let lectureID = parameters?["lectureId"]
+        guard let timetableID = parameters?["timetableId"].flatMap(Int64.init),
+            let lectureID = parameters?["lectureId"].flatMap(Int64.init)
         else {
             notificationCenter.post(
                 .toast(.init(message: TimetableStrings.navigationErrorUnknown))
@@ -57,7 +57,7 @@ extension MainContentViewModel {
         selectedTab = .timetable
         notificationCenter.post(
             NavigateToLectureMessage(
-                timetableID: TimetableID(rawValue: timetableIDString),
+                timetableID: TimetableID(rawValue: timetableID),
                 lectureID: LectureID(rawValue: lectureID)
             )
         )
@@ -66,7 +66,7 @@ extension MainContentViewModel {
     private func handleBookmarkScheme(_ parameters: QueryParameters?) {
         guard let yearString = parameters?["year"],
             let semesterString = parameters?["semester"],
-            let lectureID = parameters?["lectureId"],
+            let lectureID = parameters?["lectureId"].flatMap(Int64.init),
             let year = Int(yearString),
             let semester = Semester(deeplinkValue: semesterString)
         else {
@@ -85,7 +85,7 @@ extension MainContentViewModel {
 
     #if FEATURE_LECTURE_DIARY
     private func handleDiaryScheme(_ parameters: QueryParameters?) {
-        guard let lectureID = parameters?["lectureId"],
+        guard let lectureID = parameters?["lectureId"].flatMap(Int64.init),
             let lectureTitle = parameters?["courseTitle"]
         else {
             notificationCenter.post(.toast(.init(message: TimetableStrings.navigationErrorUnknown)))

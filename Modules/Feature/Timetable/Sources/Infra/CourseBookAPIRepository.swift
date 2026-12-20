@@ -15,7 +15,7 @@ struct CourseBookAPIRepository: CourseBookRepository {
     @Dependency(\.apiClient) private var apiClient
 
     func fetchCourseBookList() async throws -> [CourseBook] {
-        let response = try await apiClient.getCoursebooks_1()
+        let response = try await apiClient.getCoursebooks()
         let courseBooks = try response.ok.body.json
         return try courseBooks.map { try CourseBook(from: $0) }
     }
@@ -31,8 +31,8 @@ struct CourseBookAPIRepository: CourseBookRepository {
             query: .init(
                 year: Int32(year),
                 semester: try require(.init(rawValue: semester)),
-                course_number: try require(lecture.courseNumber),
-                lecture_number: try require(lecture.lectureNumber)
+                courseNumber: try require(lecture.courseNumber),
+                lectureNumber: try require(lecture.lectureNumber)
             )
         )
         let syllabus = try response.ok.body.json
@@ -44,13 +44,13 @@ extension CourseBook {
     init(from dto: Components.Schemas.CoursebookResponse) throws {
         try self.init(
             quarter: Quarter(year: Int(dto.year), semester: require(Semester(rawValue: dto.semester.rawValue))),
-            updatedAt: dto.updated_at
+            updatedAt: Date(epochMilliseconds: dto.updatedAt)
         )
     }
 }
 
 extension Syllabus {
     init(from dto: Components.Schemas.CoursebookOfficialResponse) {
-        self.init(url: dto.noProxyUrl)
+        self.init(url: dto.url)
     }
 }

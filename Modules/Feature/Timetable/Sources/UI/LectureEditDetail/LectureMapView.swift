@@ -47,8 +47,8 @@ struct LectureMapView: View {
     private func buildingsToLocations() -> [MapLocation] {
         buildings.map { building in
             MapLocation(
-                latitude: building.locationInDMS.latitude,
-                longitude: building.locationInDMS.longitude,
+                latitude: building.location.latitude,
+                longitude: building.location.longitude,
                 label: TimetableStrings.editMapBuildingSuffix(building.number)
             )
         }

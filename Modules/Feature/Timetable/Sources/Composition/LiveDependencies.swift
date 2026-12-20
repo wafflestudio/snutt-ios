@@ -20,7 +20,7 @@ extension TimetableLocalRepositoryKey: @retroactive DependencyKey {
 
     public static let previewValue: any TimetableLocalRepository = {
         let spy = TimetableLocalRepositorySpy()
-        spy.loadSelectedTimetableReturnValue = PreviewHelpers.preview(id: "1")
+        spy.loadSelectedTimetableReturnValue = PreviewHelpers.preview(id: 1)
         return spy
     }()
 }
@@ -32,9 +32,9 @@ struct LectureRepositoryKey: DependencyKey {
         let spy = LectureRepositorySpy()
         spy.fetchBuildingListPlacesReturnValue = []
         spy.isBookmarkedLectureIDReturnValue = false
-        spy.updateLectureTimetableIDLectureOverrideOnConflictReturnValue = PreviewHelpers.preview(id: "1")
-        spy.addCustomLectureTimetableIDLectureOverrideOnConflictReturnValue = PreviewHelpers.preview(id: "1")
-        spy.resetLectureTimetableIDLectureIDReturnValue = PreviewHelpers.preview(id: "1")
+        spy.updateLectureTimetableIDLectureOverrideOnConflictReturnValue = PreviewHelpers.preview(id: 1)
+        spy.addCustomLectureTimetableIDLectureOverrideOnConflictReturnValue = PreviewHelpers.preview(id: 1)
+        spy.resetLectureTimetableIDLectureIDReturnValue = PreviewHelpers.preview(id: 1)
         spy.fetchBookmarksQuarterReturnValue = []
         return spy
     }()
@@ -44,7 +44,10 @@ struct LectureSearchRepositoryKey: DependencyKey {
     static let liveValue: any LectureSearchRepository = LectureSearchAPIRepository()
     static let previewValue: any LectureSearchRepository = {
         let spy = LectureSearchRepositorySpy()
-        spy.fetchSearchResultQueryQuarterPredicatesOffsetLimitReturnValue = PreviewHelpers.preview(id: "1").lectures
+        spy.fetchSearchResultQueryQuarterPredicatesCursorLimitReturnValue = .init(
+            lectures: PreviewHelpers.preview(id: 1).lectures,
+            nextCursor: nil
+        )
         spy.fetchSearchPredicatesQuarterReturnValue = [
             .classification("교양"),
             .classification("일반"),
@@ -56,8 +59,8 @@ struct LectureSearchRepositoryKey: DependencyKey {
             .category("인간과 세계"),
             .academicYear("1학년"),
             .academicYear("2학년"),
-            .sortCriteria("평점 높은 순"),
-            .sortCriteria("강의평 많은 순"),
+            .sortCriteria(.init(label: "평점 높은 순", value: "RATING_DESC")),
+            .sortCriteria(.init(label: "강의평 많은 순", value: "COUNT_DESC")),
         ]
         return spy
     }()

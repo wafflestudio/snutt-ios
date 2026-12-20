@@ -72,8 +72,8 @@
 "findid.email.label" = "Email";
 "findid.email.placeholder" = "Enter your email";
 "findid.button" = "Confirm";
-"findid.success.title" = "Sent Successfully";
-"findid.success.message" = "ID has been sent to %@.";
+"findid.success.title" = "Request Received";
+"findid.success.message" = "If an account is registered with %@,\nwe'll send the ID there.";
 
 "reset.password.title" = "Reset Password";
 "reset.password.id.title" = "To reset your password\nyou need your linked ID.";

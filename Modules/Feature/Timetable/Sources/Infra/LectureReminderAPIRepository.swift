@@ -16,7 +16,8 @@ public struct LectureReminderAPIRepository: LectureReminderRepository {
     public init() {}
 
     public func fetchReminders(timetableID: TimetableID) async throws -> [LectureReminder] {
-        let response = try await apiClient.getReminders(path: .init(timetableId: timetableID.rawValue)).ok.body.json
+        let response = try await apiClient.getReminders(path: .init(timetableId: timetableID.rawValue)).ok
+            .body.json
         return response.map { dto in
             LectureReminder(
                 timetableLectureID: TimetableLectureID(rawValue: dto.timetableLectureId),
@@ -40,7 +41,7 @@ public struct LectureReminderAPIRepository: LectureReminderRepository {
     ) async throws
         -> LectureReminder
     {
-        let requestDto = Components.Schemas.TimetableLectureReminderModifyRequestDto(
+        let requestDto = Components.Schemas.TimetableLectureReminderModifyRequest(
             option: option.toDTO()
         )
         let response = try await apiClient.modifyReminder(
@@ -58,7 +59,7 @@ public struct LectureReminderAPIRepository: LectureReminderRepository {
 // MARK: - DTO Conversion
 
 extension ReminderOption {
-    init(from dto: Components.Schemas.TimetableLectureReminderDto.optionPayload) {
+    init(from dto: Components.Schemas.TimetableLectureReminderResponse.optionPayload) {
         switch dto {
         case .NONE:
             self = .disabled
@@ -71,7 +72,7 @@ extension ReminderOption {
         }
     }
 
-    func toDTO() -> Components.Schemas.TimetableLectureReminderModifyRequestDto.optionPayload {
+    func toDTO() -> Components.Schemas.TimetableLectureReminderModifyRequest.optionPayload {
         switch self {
         case .disabled:
             return .NONE

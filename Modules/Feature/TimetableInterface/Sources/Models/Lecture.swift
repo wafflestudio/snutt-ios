@@ -6,6 +6,7 @@
 //
 
 import APIClientInterface
+import AuthInterface
 import FoundationUtility
 import MemberwiseInit
 import SwiftUI
@@ -40,6 +41,11 @@ public struct Lecture: Identifiable, Equatable, Sendable, Codable {
     public var colorIndex: Int
     public var customColor: LectureColor?
 
+    /// 서버가 시간표의 테마로 계산한 색상
+    ///
+    /// 친구의 커스텀 테마처럼 앱이 테마를 모를 때 사용한다.
+    @Init(default: nil) public var serverColor: LectureColor?
+
     /// "분류" (전공, 전선, 전필, 일선, 교양, ...)
     public var classification: String?
     public var category: String?
@@ -67,69 +73,27 @@ extension Lecture {
 
 // MARK: - LectureDto 변환
 
-extension Components.Schemas.LectureDto {
+extension Components.Schemas.LectureResponse {
     public func toLecture() throws -> Lecture {
-        let timePlaces = try class_time_json.enumerated().map { index, json in
-            try json.toTimePlace(index: index, isCustom: false)
-        }
-        let evLecture = snuttEvLecture.flatMap {
-            EvLecture(
-                evLectureID: Int($0.evLectureId),
-                avgRating: $0.avgRating,
-                evaluationCount: Int($0.evaluationCount)
-            )
-        }
-        return try Lecture(
-            id: LectureID(rawValue: require(_id)),
+        Lecture(
+            id: LectureID(rawValue: id),
             timetableLectureID: nil,
-            courseTitle: course_title,
-            timePlaces: timePlaces,
-            lectureNumber: lecture_number,
+            courseTitle: courseTitle,
+            timePlaces: try classPlaceAndTimes.toTimePlaces(isCustom: false),
+            lectureNumber: lectureNumber,
             instructor: instructor,
-            credit: credit,
-            courseNumber: course_number,
+            credit: Int64(credit),
+            courseNumber: courseNumber,
             department: department,
-            academicYear: academic_year,
+            academicYear: academicYear,
             remark: remark,
-            evLecture: evLecture,
-            colorIndex: 0,
-            customColor: .temporary,
-            classification: classification,
-            category: category,
-            wasFull: wasFull,
-            registrationCount: registrationCount,
-            quota: quota,
-            freshmenQuota: freshmanQuota,
-            categoryPre2025: categoryPre2025
-        )
-    }
-}
-
-extension Components.Schemas.BookmarkLectureDto {
-    public func toLecture() throws -> Lecture {
-        let timePlaces = try class_time_json.enumerated().map { index, json in
-            try json.toTimePlace(index: index, isCustom: false)
-        }
-        let evLecture = snuttEvLecture.flatMap {
-            EvLecture(
-                evLectureID: Int($0.evLectureId),
-                avgRating: $0.avgRating,
-                evaluationCount: Int($0.evaluationCount)
-            )
-        }
-        return try Lecture(
-            id: LectureID(rawValue: require(_id)),
-            timetableLectureID: nil,
-            courseTitle: course_title,
-            timePlaces: timePlaces,
-            lectureNumber: lecture_number,
-            instructor: instructor,
-            credit: credit,
-            courseNumber: course_number,
-            department: department,
-            academicYear: academic_year,
-            remark: remark,
-            evLecture: evLecture,
+            evLecture: courseId.map {
+                EvLecture(
+                    evLectureID: Int($0),
+                    avgRating: evaluationSummary?.avgRating,
+                    evaluationCount: evaluationSummary.map { Int($0.evalCount) }
+                )
+            },
             colorIndex: 0,
             customColor: .temporary,
             classification: classification,
@@ -137,23 +101,96 @@ extension Components.Schemas.BookmarkLectureDto {
             wasFull: false,
             registrationCount: 0,
             quota: quota,
-            freshmenQuota: freshmanQuota
+            freshmenQuota: freshmanQuota,
+            categoryPre2025: categoryPre2025
         )
     }
 }
 
-extension Components.Schemas.ClassPlaceAndTimeLegacyDto {
-    public func toTimePlace(index: Int, isCustom: Bool) throws -> TimePlace {
-        let weekday = try require(Weekday(rawValue: day.rawValue))
-        let start = Int(startMinute).quotientAndRemainder(dividingBy: 60)
-        let end = Int(endMinute).quotientAndRemainder(dividingBy: 60)
-        return .init(
-            id: "\(index)-\(start)-\(end)-\(place ?? "")-\(isCustom)",
-            day: weekday,
-            startTime: .init(hour: start.quotient, minute: start.remainder),
-            endTime: .init(hour: end.quotient, minute: end.remainder),
-            place: place ?? "",
-            isCustom: isCustom
+extension Components.Schemas.TimetableLectureResponse {
+    public func toLecture() throws -> Lecture {
+        let isCustom = lectureId == nil
+        return Lecture(
+            id: LectureID(rawValue: lectureId ?? id),
+            timetableLectureID: TimetableLectureID(rawValue: id),
+            courseTitle: courseTitle,
+            timePlaces: try classPlaceAndTimes.toTimePlaces(isCustom: isCustom),
+            lectureNumber: lectureNumber,
+            instructor: instructor,
+            credit: credit.map(Int64.init),
+            courseNumber: courseNumber,
+            department: department,
+            academicYear: academicYear,
+            remark: remark,
+            evLecture: courseId.map { EvLecture(evLectureID: Int($0), avgRating: nil, evaluationCount: nil) },
+            // `colorIndex` counts the theme's colors from 1, and 0 means `customColor`.
+            colorIndex: customColor == nil ? Int(paletteIndex) + 1 : 0,
+            customColor: customColor.map(LectureColor.init(dto:)),
+            serverColor: LectureColor(dto: color),
+            classification: classification,
+            category: category,
+            wasFull: false,
+            registrationCount: 0,
+            quota: quota,
+            freshmenQuota: freshmanQuota,
+            categoryPre2025: categoryPre2025
         )
+    }
+}
+
+extension Components.Schemas.TimetableResponse {
+    /// - Parameter userID: The timetable's owner, which the response doesn't include. `nil` for a friend's timetable.
+    public func toTimetable(userID: UserID?) throws -> Timetable {
+        try Timetable(
+            id: TimetableID(rawValue: id),
+            title: title,
+            quarter: Quarter(year: Int(year), semester: require(Semester(rawValue: semester.rawValue))),
+            lectures: lectures.map { try $0.toLecture() },
+            userID: userID,
+            // The theme may be built in or custom. Painting resolves it against the available themes.
+            theme: .customTheme(themeID: ThemeID(rawValue: themeId)),
+            isPrimary: isPrimary
+        )
+    }
+}
+
+extension [Components.Schemas.ClassPlaceAndTime] {
+    func toTimePlaces(isCustom: Bool) throws -> [TimePlace] {
+        try enumerated().map { index, dto in
+            let weekday = try require(Weekday(rawValue: dto.day.rawValue))
+            let start = Int(dto.startMinute).quotientAndRemainder(dividingBy: 60)
+            let end = Int(dto.endMinute).quotientAndRemainder(dividingBy: 60)
+            return TimePlace(
+                id: "\(index)-\(start)-\(end)-\(dto.place)-\(isCustom)",
+                day: weekday,
+                startTime: .init(hour: start.quotient, minute: start.remainder),
+                endTime: .init(hour: end.quotient, minute: end.remainder),
+                place: dto.place,
+                isCustom: isCustom
+            )
+        }
+    }
+}
+
+extension [TimePlace] {
+    public func toDTO() throws -> [Components.Schemas.ClassPlaceAndTime] {
+        try map {
+            try Components.Schemas.ClassPlaceAndTime(
+                day: require(.init(rawValue: $0.day.rawValue)),
+                endMinute: Int32($0.endTime.hour * 60 + $0.endTime.minute),
+                place: $0.place,
+                startMinute: Int32($0.startTime.hour * 60 + $0.startTime.minute)
+            )
+        }
+    }
+}
+
+extension LectureColor {
+    public init(dto: Components.Schemas.ColorSet) {
+        self.init(fgHex: dto.foregroundColor, bgHex: dto.backgroundColor)
+    }
+
+    public var dto: Components.Schemas.ColorSet {
+        .init(backgroundColor: bgHex, foregroundColor: fgHex)
     }
 }

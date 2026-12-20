@@ -13,7 +13,7 @@ import MemberwiseInit
 
 public enum PreviewHelpers {
     public static var preview: Timetable {
-        preview(id: "1")
+        preview(id: 1)
     }
 
     public static func preview(id: TimetableID) -> Timetable {
@@ -29,7 +29,7 @@ public enum PreviewHelpers {
             quarter: quarters.randomElement(using: &generator)!,
             lectures: (3...Int.random(in: 4...6, using: &generator))
                 .map { _ in previewLecture(using: &generator) },
-            userID: "user123",
+            userID: 1,
             theme: .builtInTheme(.snutt),
             isPrimary: Bool.random(using: &generator)
         )
@@ -53,8 +53,8 @@ public enum PreviewHelpers {
 
     private static func previewLecture<T: RandomNumberGenerator>(using generator: inout T) -> Lecture {
         .init(
-            id: LectureID(rawValue: UUID().uuidString),
-            timetableLectureID: TimetableLectureID(rawValue: UUID().uuidString),
+            id: LectureID(rawValue: .random(in: 1...Int64.max)),
+            timetableLectureID: TimetableLectureID(rawValue: .random(in: 1...Int64.max)),
             courseTitle: courseTitles.randomElement(using: &generator)!,
             timePlaces: (1...Int.random(in: 1...3, using: &generator))
                 .map { _ in previewTimeplace(using: &generator) },

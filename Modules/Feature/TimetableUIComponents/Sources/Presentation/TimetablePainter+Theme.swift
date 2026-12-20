@@ -17,20 +17,22 @@ extension TimetablePainter {
         if let preferredTheme {
             return preferredTheme.color(at: lectureIndex)
         }
-        let theme = currentTimetable?.theme ?? .builtInTheme(.snutt)
-        switch theme {
-        case .builtInTheme(let theme):
-            if lecture.colorIndex == 0, let customColor = lecture.customColor {
-                return customColor
-            }
-            return theme.color(at: lecture.colorIndex - 1)
-        case .customTheme(let themeID):
-            if let lectureColor = lecture.customColor {
-                return lectureColor
-            }
-            let theme = availableThemes.first { $0.id == themeID } ?? .snutt
-            return theme.color(at: lectureIndex)
+        if lecture.colorIndex == 0 {
+            return lecture.customColor ?? .temporary
         }
+        // The server assigns each lecture a color of the theme, whether built in or custom.
+        let theme: Theme? =
+            switch currentTimetable?.theme ?? .builtInTheme(.snutt) {
+            case .builtInTheme(let theme):
+                theme
+            case .customTheme(let themeID):
+                availableThemes.first { $0.id == themeID }
+            }
+        // The available themes are the user's own, so a friend's custom theme isn't among them.
+        guard let theme else {
+            return lecture.serverColor ?? Theme.snutt.color(at: lecture.colorIndex - 1)
+        }
+        return theme.color(at: lecture.colorIndex - 1)
     }
 }
 

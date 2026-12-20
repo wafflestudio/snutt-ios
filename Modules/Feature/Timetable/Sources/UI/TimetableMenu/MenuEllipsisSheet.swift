@@ -118,7 +118,7 @@ private enum Menu {
     .sheet(isPresented: $isPresented) {
         MenuEllipsisSheet(
             viewModel: .init(timetableViewModel: .init()),
-            metadata: PreviewHelpers.previewMetadata(with: "1")
+            metadata: PreviewHelpers.previewMetadata(with: 1)
         )
     }
 }

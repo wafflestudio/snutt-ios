@@ -29,23 +29,25 @@ public protocol TimetableRepository: Sendable {
 public enum TimetableRepositoryKey: TestDependencyKey {
     public static let testValue: any TimetableRepository = {
         let spy = TimetableRepositorySpy()
-        spy.fetchTimetableTimetableIDReturnValue = PreviewHelpers.preview(id: "1")
-        spy.fetchRecentTimetableReturnValue = PreviewHelpers.preview(id: "1")
+        spy.fetchTimetableTimetableIDReturnValue = PreviewHelpers.preview(id: 1)
+        spy.fetchRecentTimetableReturnValue = PreviewHelpers.preview(id: 1)
         spy.fetchTimetableMetadataListReturnValue = []
         spy.updateTimetableTitleTimetableIDTitleReturnValue = []
-        spy.updateTimetableThemeTimetableIDThemeReturnValue = PreviewHelpers.preview(id: "1")
+        spy.updateTimetableThemeTimetableIDThemeReturnValue = PreviewHelpers.preview(id: 1)
         spy.copyTimetableTimetableIDReturnValue = []
         spy.deleteTimetableTimetableIDReturnValue = []
-        spy.addLectureTimetableIDLectureIDOverrideOnConflictReturnValue = PreviewHelpers.preview(id: "1")
-        spy.removeLectureTimetableIDLectureIDReturnValue = PreviewHelpers.preview(id: "1")
+        spy.addLectureTimetableIDLectureIDOverrideOnConflictReturnValue = PreviewHelpers.preview(id: 1)
+        spy.removeLectureTimetableIDLectureIDReturnValue = PreviewHelpers.preview(id: 1)
         spy.createTimetableTitleQuarterReturnValue = []
         return spy
     }()
 
     public static let previewValue: any TimetableRepository = {
         let spy = TimetableRepositorySpy()
-        spy.fetchRecentTimetableReturnValue = PreviewHelpers.preview(id: "1")
-        spy.fetchTimetableMetadataListReturnValue = (1...10).map { PreviewHelpers.previewMetadata(with: "\($0)") }
+        spy.fetchRecentTimetableReturnValue = PreviewHelpers.preview(id: 1)
+        spy.fetchTimetableMetadataListReturnValue = (1...10).map {
+            PreviewHelpers.previewMetadata(with: TimetableID(rawValue: $0))
+        }
         spy.fetchTimetableTimetableIDClosure = { id in
             try await Task.sleep(for: .milliseconds(200))
             return PreviewHelpers.preview(id: id)

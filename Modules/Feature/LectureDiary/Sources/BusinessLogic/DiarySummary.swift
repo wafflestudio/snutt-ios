@@ -17,7 +17,8 @@ public struct DiarySubmissionsOfYearSemester: Sendable {
 
 public struct DiarySummary: Sendable, Identifiable, Equatable {
     public let id: DiaryID
-    public let lectureID: LectureID
+    /// `nil` once the lecture is gone from the course book.
+    public let lectureID: LectureID?
     public let lectureTitle: String
     public let date: Date  // When the diary was written
     public let shortQuestionReplies: [QuestionReply]
@@ -25,7 +26,7 @@ public struct DiarySummary: Sendable, Identifiable, Equatable {
 
     public init(
         id: DiaryID,
-        lectureID: LectureID,
+        lectureID: LectureID?,
         date: Date,
         lectureTitle: String,
         shortQuestionReplies: [QuestionReply],

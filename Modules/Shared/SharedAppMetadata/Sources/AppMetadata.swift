@@ -43,12 +43,12 @@ public struct AppMetadata: Sendable {
             modelName
         case .apiKey:
             Bundle.main.object(forInfoDictionaryKey: "API_KEY") as! String
+        case .clientKey:
+            Bundle.main.object(forInfoDictionaryKey: "CLIENT_KEY") as! String
         case .buildNumber:
             buildVersion
         case .apiURL:
             Bundle.main.object(forInfoDictionaryKey: "API_SERVER_URL") as! String
-        case .clientKey:
-            Bundle.main.object(forInfoDictionaryKey: "CLIENT_KEY") as? String ?? ""
         case .language:
             Bundle.main.preferredLocalizations.first?.hasPrefix("en") == true ? "en" : "ko"
         }
@@ -65,9 +65,7 @@ extension AppMetadata: DependencyKey {
 }
 
 public enum AppMetadataKey: CaseIterable {
-    case appVersion, appType, osType, osVersion, apiKey, buildNumber, deviceID, deviceModel, apiURL, language
-    /// v2 API 전용 앱 식별 키
-    case clientKey
+    case appVersion, appType, osType, osVersion, apiKey, clientKey, buildNumber, deviceID, deviceModel, apiURL, language
 
     public var keyForHeader: String? {
         switch self {
@@ -80,7 +78,10 @@ public enum AppMetadataKey: CaseIterable {
         case .osVersion:
             "x-os-version"
         case .apiKey:
+            // The reviews and theme market web pages still call the `v1` API, which checks this key.
             "x-access-apikey"
+        case .clientKey:
+            "x-client-key"
         case .buildNumber:
             "x-build-number"
         case .deviceID:
@@ -89,7 +90,7 @@ public enum AppMetadataKey: CaseIterable {
             "x-device-model"
         case .language:
             "x-language"
-        case .apiURL, .clientKey:
+        case .apiURL:
             nil
         }
     }

@@ -6,7 +6,7 @@
 //
 
 enum SearchPredicate: Sendable, Hashable {
-    case sortCriteria(String)
+    case sortCriteria(SortCriterion)
     case classification(String)
     case department(String)
     case academicYear(String)
@@ -17,6 +17,12 @@ enum SearchPredicate: Sendable, Hashable {
     case timeInclude(SearchTimeRange)
     case timeExclude(SearchTimeRange)
     case etc(EtcType)
+}
+
+struct SortCriterion: Hashable, Sendable {
+    let label: String
+    /// The value the server sorts by, such as `RATING_DESC`.
+    let value: String
 }
 
 struct SearchTimeRange: Codable, Hashable, Sendable {

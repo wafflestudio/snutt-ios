@@ -181,7 +181,7 @@ class LectureSearchViewModel {
 
     func fetchVacancyLectures() async throws {
         let lectures = try await vacancyRepository.fetchVacancyLectures()
-        vacancyLectureIds = Set(lectures.compactMap { $0._id.map(LectureID.init(rawValue:)) })
+        vacancyLectureIds = Set(lectures.map(\.id))
     }
 
     func fetchBookmarkedLectures() async throws {
@@ -415,8 +415,9 @@ extension SearchPredicate {
 
     var localizedDescription: String {
         switch self {
-        case .sortCriteria(let value),
-            .department(let value),
+        case .sortCriteria(let criterion):
+            criterion.label
+        case .department(let value),
             .academicYear(let value),
             .category(let value),
             .categoryPre2025(let value),

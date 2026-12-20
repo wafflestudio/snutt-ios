@@ -23,16 +23,20 @@ public protocol AuthRepository: Sendable {
     func attachLocalID(localID: Username, localPassword: String) async throws -> TokenResponse
     func changePassword(oldPassword: String, newPassword: String) async throws -> TokenResponse
     func changeNickname(to nickname: String) async throws -> User
-    func logout(fcmToken: FCMToken) async throws
+    func refreshTokens(refreshToken: RefreshToken) async throws -> LoginResponse
+    /// Trades a token from before the `v2` API for a token pair.
+    func exchangeLegacyToken(_ legacyToken: AccessToken) async throws -> LoginResponse
+    func logout(refreshToken: RefreshToken, fcmToken: FCMToken?) async throws
     func deleteAccount() async throws
     func fetchSocialAuthProviderState() async throws -> SocialAuthProviderState
 
     // Password reset & ID recovery
-    func getLinkedEmail(localID: Username) async throws -> String
+    /// Sends a code to the account's email, and returns that email masked.
+    func requestPasswordReset(localID: Username) async throws -> String
+    /// Returns the token that authorizes the new password.
+    func verifyPasswordResetCode(localID: Username, code: String) async throws -> String
+    func resetPassword(resetToken: String, password: String) async throws
     func sendVerificationCode(email: String) async throws
-    func sendResetPasswordCode(email: String) async throws
-    func checkVerificationCode(localID: Username, code: String) async throws
-    func resetPassword(localID: Username, password: String, code: String) async throws
     func findLocalID(email: String) async throws
 
     // Feedback
@@ -42,6 +46,7 @@ public protocol AuthRepository: Sendable {
 @MemberwiseInit(.public)
 public struct LoginResponse: Sendable {
     public let accessToken: AccessToken
+    public let refreshToken: RefreshToken
     /// Server-side id of user entity
     public let userID: UserID
 }
@@ -49,36 +54,42 @@ public struct LoginResponse: Sendable {
 @MemberwiseInit(.public)
 public struct TokenResponse: Sendable {
     public let accessToken: AccessToken
+    public let refreshToken: RefreshToken
 }
 
 public enum AuthRepositoryKey: TestDependencyKey {
     public static let testValue: any AuthRepository = {
         let spy = AuthRepositorySpy()
-        spy.loginWithLocalIDLocalIDLocalPasswordReturnValue = .init(accessToken: "123", userID: "123")
+        spy.loginWithLocalIDLocalIDLocalPasswordReturnValue = .init(
+            accessToken: "123",
+            refreshToken: "123",
+            userID: 123
+        )
         spy.fetchUserReturnValue = User(
-            id: "test",
+            id: 1,
             localID: "test",
             email: "test@test.com",
-            nickname: Nickname(nickname: "test", tag: "0000"),
-            notificationCheckedAt: Date(),
-            registeredAt: Date()
+            nickname: Nickname(nickname: "test", tag: "0000")
         )
         spy.registerWithLocalIDLocalIDLocalPasswordEmailReturnValue = .init(
             accessToken: "123",
-            userID: "123"
+            refreshToken: "123",
+            userID: 123
         )
-        spy.loginWithSocialProviderProviderTokenReturnValue = .init(accessToken: "123", userID: "123")
-        spy.linkSocialProviderProviderTokenReturnValue = .init(accessToken: "123")
-        spy.unlinkSocialProviderReturnValue = .init(accessToken: "123")
-        spy.attachLocalIDLocalIDLocalPasswordReturnValue = .init(accessToken: "123")
-        spy.changePasswordOldPasswordNewPasswordReturnValue = .init(accessToken: "123")
+        spy.loginWithSocialProviderProviderTokenReturnValue = .init(
+            accessToken: "123",
+            refreshToken: "123",
+            userID: 123
+        )
+        spy.linkSocialProviderProviderTokenReturnValue = .init(accessToken: "123", refreshToken: "123")
+        spy.unlinkSocialProviderReturnValue = .init(accessToken: "123", refreshToken: "123")
+        spy.attachLocalIDLocalIDLocalPasswordReturnValue = .init(accessToken: "123", refreshToken: "123")
+        spy.changePasswordOldPasswordNewPasswordReturnValue = .init(accessToken: "123", refreshToken: "123")
         spy.changeNicknameToReturnValue = User(
-            id: "test",
+            id: 1,
             localID: "test",
             email: "test@test.com",
-            nickname: Nickname(nickname: "test", tag: "0000"),
-            notificationCheckedAt: Date(),
-            registeredAt: Date()
+            nickname: Nickname(nickname: "test", tag: "0000")
         )
         spy.fetchSocialAuthProviderStateReturnValue = .init(
             apple: .unlinked,
@@ -87,7 +98,8 @@ public enum AuthRepositoryKey: TestDependencyKey {
             kakao: .unlinked,
             local: .unlinked
         )
-        spy.getLinkedEmailLocalIDReturnValue = ""
+        spy.requestPasswordResetLocalIDReturnValue = ""
+        spy.verifyPasswordResetCodeLocalIDCodeReturnValue = ""
         return spy
     }()
 }

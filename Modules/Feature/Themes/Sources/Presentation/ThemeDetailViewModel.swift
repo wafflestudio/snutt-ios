@@ -97,7 +97,8 @@ struct IdentifiableColor: Identifiable, Hashable {
 extension Theme {
     fileprivate static var newTheme: Theme {
         .init(
-            id: ThemeID(rawValue: UUID().uuidString),
+            // The server assigns the ID when the theme is saved.
+            id: 0,
             name: "새 테마",
             colors: [
                 .init(fgHex: "#FFFFFF", bgHex: "#1BD0C8")

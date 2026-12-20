@@ -24,38 +24,11 @@ public struct ErrorDecodingMiddleware: ClientMiddleware {
         if response.status.code >= 500 {
             throw LocalizedErrorCode.serverFault
         }
-        let data = try await Data(collecting: body!, upTo: .max)
-        guard let jsonData = try? JSONSerialization.jsonObject(with: data, options: []) as? [String: Any]
-        else { return (response, HTTPBody(data)) }
-        if let error = jsonData["errcode"] as? Int,
-            let knownError = LocalizedErrorCode(rawValue: error)
-        {
-            throw knownError
+        guard response.status.kind != .successful, let body else { return (response, body) }
+        let data = try await Data(collecting: body, upTo: .max)
+        guard let problem = try? JSONDecoder().decode(ServerProblem.self, from: data) else {
+            return (response, HTTPBody(data))
         }
-        if let unknownError = ClientUnknownServerError(jsonData: jsonData) {
-            throw unknownError
-        }
-        // v2 API response
-        if response.status.code >= 400, let detail = jsonData["detail"] as? String {
-            throw ClientUnknownServerError(
-                errorCode: response.status.code,
-                errorDescription: jsonData["title"] as? String,
-                failureReason: detail,
-                recoverySuggestion: nil
-            )
-        }
-        return (response, HTTPBody(data))
-    }
-}
-
-extension ClientUnknownServerError {
-    public init?(jsonData: [String: Any]) {
-        guard let errorCode = jsonData["errcode"] as? Int else { return nil }
-        self.init(
-            errorCode: errorCode,
-            errorDescription: jsonData["title"] as? String,
-            failureReason: jsonData["displayMessage"] as? String,
-            recoverySuggestion: jsonData["recoveryMessage"] as? String
-        )
+        throw problem
     }
 }

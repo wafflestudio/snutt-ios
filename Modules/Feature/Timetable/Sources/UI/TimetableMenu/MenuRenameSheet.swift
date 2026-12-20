@@ -54,5 +54,5 @@ struct MenuRenameSheet: View {
 }
 
 #Preview {
-    MenuRenameSheet(viewModel: .init(timetableViewModel: .init()), metadata: PreviewHelpers.previewMetadata(with: "1"))
+    MenuRenameSheet(viewModel: .init(timetableViewModel: .init()), metadata: PreviewHelpers.previewMetadata(with: 1))
 }

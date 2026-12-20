@@ -62,8 +62,8 @@ struct VerificationCodeScene: View {
                         onRestart: {
                             errorAlertHandler.withAlert {
                                 isTimedOut = false
-                                if mode == .resetPassword {
-                                    try await viewModel.sendResetPasswordCode(email: email)
+                                if mode == .resetPassword, let localID {
+                                    _ = try await viewModel.requestPasswordReset(localID: localID)
                                 } else {
                                     try await viewModel.sendVerificationCode(email: email)
                                 }
@@ -123,8 +123,8 @@ struct VerificationCodeScene: View {
             defer { isLoading = false }
 
             if let localID {
-                try await viewModel.checkVerificationCode(code: verificationCode, localID: localID)
-                viewModel.paths.append(.enterNewPassword(localID: localID, verificationCode: verificationCode))
+                let resetToken = try await viewModel.verifyPasswordResetCode(code: verificationCode, localID: localID)
+                viewModel.paths.append(.enterNewPassword(resetToken: resetToken))
             } else {
                 // For signup - verification is handled elsewhere
                 // Just navigate forward

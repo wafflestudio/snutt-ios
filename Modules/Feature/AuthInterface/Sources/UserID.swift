@@ -9,10 +9,10 @@ import Tagged
 
 public enum UserIDTag {}
 
-/// 서버 DB User 테이블의 Primary Key (MongoDB ObjectId)
+/// 서버 DB User 테이블의 Primary Key
 ///
 /// 시간표 소유자 식별, 친구 관계, 알림 대상 등에서 사용된다.
-public typealias UserID = Tagged<UserIDTag, String>
+public typealias UserID = Tagged<UserIDTag, Int64>
 
 public enum UsernameTag {}
 

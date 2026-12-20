@@ -10,4 +10,4 @@ import Tagged
 public enum ThemeIDTag {}
 
 /// 테마 식별 ID
-public typealias ThemeID = Tagged<ThemeIDTag, String>
+public typealias ThemeID = Tagged<ThemeIDTag, Int64>

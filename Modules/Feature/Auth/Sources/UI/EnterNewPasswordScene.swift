@@ -11,8 +11,7 @@ import SwiftUI
 
 struct EnterNewPasswordScene: View {
     let viewModel: OnboardViewModel
-    let localID: Username
-    let verificationCode: String
+    let resetToken: String
 
     @State private var password = ""
     @State private var confirmPassword = ""
@@ -22,7 +21,6 @@ struct EnterNewPasswordScene: View {
 
     @FocusState private var focusedField: Field?
     @Environment(\.errorAlertHandler) private var errorAlertHandler
-    @Environment(\.dismiss) private var dismiss
 
     private enum Field: Hashable {
         case password
@@ -126,7 +124,7 @@ struct EnterNewPasswordScene: View {
         .alert(alertType.title, isPresented: $showAlert) {
             if alertType == .backConfirm {
                 Button(AuthStrings.findidButton) {
-                    dismiss()
+                    returnToIDEntry()
                 }
                 Button(AuthStrings.alertCancel, role: .cancel) {}
             } else {
@@ -140,6 +138,12 @@ struct EnterNewPasswordScene: View {
         } message: {
             Text(alertType.message)
         }
+    }
+
+    /// Skips the code entry, because the server discards a code once it is verified.
+    private func returnToIDEntry() {
+        guard let index = viewModel.paths.lastIndex(of: .resetLocalPassword) else { return }
+        viewModel.paths.removeSubrange((index + 1)...)
     }
 
     private func submit() {
@@ -159,7 +163,7 @@ struct EnterNewPasswordScene: View {
             isLoading = true
             defer { isLoading = false }
 
-            try await viewModel.resetPassword(localID: localID, password: password, code: verificationCode)
+            try await viewModel.resetPassword(resetToken: resetToken, password: password)
 
             focusedField = nil
             alertType = .success
@@ -170,6 +174,6 @@ struct EnterNewPasswordScene: View {
 
 #Preview {
     NavigationStack {
-        EnterNewPasswordScene(viewModel: .init(), localID: "testuser", verificationCode: "ABC12345")
+        EnterNewPasswordScene(viewModel: .init(), resetToken: "token")
     }
 }

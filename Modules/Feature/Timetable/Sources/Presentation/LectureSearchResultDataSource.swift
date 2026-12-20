@@ -5,6 +5,7 @@
 //  Copyright © 2026 wafflestudio.com. All rights reserved.
 //
 
+import APIClientInterface
 import Combine
 import Dependencies
 import Observation
@@ -24,7 +25,7 @@ class LectureSearchResultDataSource {
     private var quarter: Quarter?
     private var searchQuery = ""
     private let pageLimit = 20
-    private var currentPage = 0
+    private var nextCursor: PageCursor?
     private var isLoading = false
     private var canFetchMore = true
     private var predicates: [SearchPredicate]?
@@ -32,21 +33,20 @@ class LectureSearchResultDataSource {
 
     private func fetchSearchResult(
         query: String,
-        at page: Int,
+        after cursor: PageCursor?,
         quarter: Quarter,
         predicates: [SearchPredicate]
     ) async throws -> [Lecture] {
-        let offset = pageLimit * page
-        let response = try await searchRepository.fetchSearchResult(
+        let page = try await searchRepository.fetchSearchResult(
             query: query,
             quarter: quarter,
             predicates: predicates,
-            offset: offset,
+            cursor: cursor,
             limit: pageLimit
         )
-        canFetchMore = response.count == pageLimit
-        currentPage = page
-        return response
+        nextCursor = page.nextCursor
+        canFetchMore = page.nextCursor != nil
+        return page.lectures
     }
 
     func fetchInitialSearchResult(query: String, quarter: Quarter, predicates: [SearchPredicate]) async throws {
@@ -55,7 +55,7 @@ class LectureSearchResultDataSource {
         defer {
             isLoading = false
         }
-        let lectures = try await fetchSearchResult(query: query, at: 0, quarter: quarter, predicates: predicates)
+        let lectures = try await fetchSearchResult(query: query, after: nil, quarter: quarter, predicates: predicates)
         searchQuery = query
         self.quarter = quarter
         self.predicates = predicates
@@ -71,7 +71,7 @@ class LectureSearchResultDataSource {
         }
         let lectures = try await fetchSearchResult(
             query: searchQuery,
-            at: currentPage + 1,
+            after: nextCursor,
             quarter: quarter,
             predicates: predicates
         )
@@ -80,7 +80,7 @@ class LectureSearchResultDataSource {
 
     func reset() {
         searchState = .initial
-        currentPage = 0
+        nextCursor = nil
         canFetchMore = true
         searchQuery = ""
         quarter = nil

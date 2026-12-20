@@ -19,7 +19,7 @@ struct EditLectureDiaryViewModelAnalyticsTests {
             $0.lectureDiaryRepository = repository
         } operation: {
             EditLectureDiaryViewModel(
-                target: .init(lectureID: "lecture", lectureTitle: "title"),
+                target: .init(lectureID: 1, lectureTitle: "title"),
                 referrer: .history
             )
         }

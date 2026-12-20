@@ -40,7 +40,7 @@ final class MyAccountViewModel {
 
     private func fetchUser() async throws {
         let user = try await authRepository.fetchUser()
-        authState.set(.userID, value: user.id.rawValue)
+        authState.setUserID(user.id)
         loadState = .loaded(user)
     }
 
@@ -59,13 +59,14 @@ final class MyAccountViewModel {
 
     func attachLocalID(localID: Username, localPassword: String) async throws {
         let snuttToken = try await authRepository.attachLocalID(localID: localID, localPassword: localPassword)
-        authState.set(.accessToken, value: snuttToken.accessToken.rawValue)
+        authState.setTokens(accessToken: snuttToken.accessToken, refreshToken: snuttToken.refreshToken)
         try await fetchUser()
     }
 
     func changePassword(oldPassword: String, newPassword: String) async throws {
+        // Changing the password revokes the other refresh tokens, including the one this session holds.
         let snuttToken = try await authRepository.changePassword(oldPassword: oldPassword, newPassword: newPassword)
-        authState.set(.accessToken, value: snuttToken.accessToken.rawValue)
+        authState.setTokens(accessToken: snuttToken.accessToken, refreshToken: snuttToken.refreshToken)
     }
 }
 
