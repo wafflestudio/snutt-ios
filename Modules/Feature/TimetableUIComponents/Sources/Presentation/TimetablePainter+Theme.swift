@@ -11,10 +11,12 @@ import TimetableInterface
 extension TimetablePainter {
     @MainActor
     public func resolveColor(for lecture: Lecture) -> LectureColor {
-        guard let lectures = currentTimetable?.lectures,
-            let lectureIndex = lectures.firstIndex(where: { $0.id == lecture.id })
-        else { return lecture.customColor ?? Theme.snutt.colors.first ?? .temporary }
-        if let preferredTheme {
+        let lectureIndex = currentTimetable?.lectures.firstIndex { $0.id == lecture.id }
+        // A lecture being created isn't in the timetable yet, but its color already comes from the timetable's theme.
+        guard lectureIndex != nil || lecture.id == .draft else {
+            return lecture.customColor ?? Theme.snutt.colors.first ?? .temporary
+        }
+        if let preferredTheme, let lectureIndex {
             return preferredTheme.color(at: lectureIndex)
         }
         if lecture.colorIndex == 0 {

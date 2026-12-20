@@ -32,6 +32,14 @@ struct TimetablePainterThemeTests {
         #expect(color == Theme.snutt.colors.first ?? .temporary)
     }
 
+    @Test("새로 만드는 강의는 시간표에 없어도 시간표 테마의 (colorIndex - 1) 색상을 사용한다")
+    func draftLecture() {
+        let lecture = Lecture.stub(id: .draft, colorIndex: 3)
+        let timetable = Timetable.stub(theme: .customTheme(themeID: Theme.preview2.id))
+        let painter = TimetablePainter.stub(timetable: timetable, availableThemes: [.preview2])
+        #expect(painter.resolveColor(for: lecture) == Theme.preview2.colors[2])
+    }
+
     @Test("preferredTheme이 설정되면 시간표 내 강의 순서로 색상을 할당한다")
     func preferredTheme() {
         let lecture1 = Lecture.stub(timetableLectureID: 1, colorIndex: 1)

@@ -30,28 +30,27 @@ struct LectureColorSelectionListView: View {
     private var fixedColorsSection: some View {
         Section {
             ForEach(Array(theme.colors.enumerated()), id: \.offset) { index, color in
-                let isSelected =
-                    if theme.isCustom {
-                        viewModel.editableLecture.colorIndex == 0 && viewModel.editableLecture.customColor == color
-                    } else {
-                        viewModel.editableLecture.colorIndex == index + 1
-                    }
+                let isSelected = isSelected(color, at: index)
                 LectureColorPreviewButton(
                     lectureColor: color,
                     title: TimetableStrings.editColorColorNumber(index + 1),
                     trailingImage: isSelected ? checkMarkImage : nil
                 ) {
                     withAnimation(.defaultSpring) {
-                        if theme.isCustom {
-                            viewModel.editableLecture.colorIndex = 0
-                            viewModel.editableLecture.customColor = color
-                        } else {
-                            viewModel.editableLecture.colorIndex = index + 1
-                        }
+                        viewModel.editableLecture.colorIndex = index + 1
                     }
                 }
             }
         }
+    }
+
+    private func isSelected(_ color: LectureColor, at index: Int) -> Bool {
+        let lecture = viewModel.editableLecture
+        // A lecture colored before the `v2` API may hold a copy of the custom theme's color instead of its index.
+        if theme.isCustom, lecture.colorIndex == 0 {
+            return lecture.customColor == color
+        }
+        return lecture.colorIndex == index + 1
     }
 }
 
