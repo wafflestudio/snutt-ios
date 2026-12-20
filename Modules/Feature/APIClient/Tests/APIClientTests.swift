@@ -1,6 +1,9 @@
 import Foundation
 import Testing
 
-@Test func example() {
-    #expect("APIClient" == "APIClient")
+@Suite
+struct APIClientTests {
+    @Test func example() {
+        #expect("APIClient" == "APIClient")
+    }
 }
