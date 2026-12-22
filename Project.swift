@@ -16,7 +16,7 @@ let project = Project.app(
                 .target(name: "TimetableUIComponents"),
                 .target(name: "TimetableInterface"),
                 .target(name: "ThemesInterface"),
-                .target(name: "ReviewsInterface"),
+                .target(name: "EvaluationsInterface"),
                 .target(name: "NotificationsInterface"),
                 .target(name: "VacancyInterface"),
                 .target(name: "LectureDiaryInterface"),
@@ -212,13 +212,13 @@ let project = Project.app(
             ],
         ),
         .module(
-            name: "Reviews",
+            name: "Evaluations",
             category: .feature,
             dependencies: [
                 .target(name: "AnalyticsInterface"),
                 .target(name: "SharedUIWebKit"),
                 .target(name: "AuthInterface"),
-                .target(name: "ReviewsInterface"),
+                .target(name: "EvaluationsInterface"),
                 .target(name: "SharedAppMetadata"),
                 .external(name: "Dependencies"),
             ]
@@ -376,7 +376,7 @@ let project = Project.app(
             additionalResources: ["OpenAPI/**", "Modules/Feature/APIClientInterface/Resources/**"]
         ),
         .module(
-            name: "ReviewsInterface",
+            name: "EvaluationsInterface",
             category: .featureInterface,
             dependencies: [
                 .external(name: "Dependencies")
