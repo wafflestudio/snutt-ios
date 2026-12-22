@@ -13,8 +13,12 @@ extension NotificationCenter {
         static var name: Notification.Name { get }
     }
 
+    /// Messages of `messageType` posted from now on, in the order they were posted.
+    ///
+    /// Messages are kept until the subscriber reads them, so none is dropped before the subscriber starts
+    /// listening or while it is busy with the last one.
     public func messages<Message: TypedMessage>(of messageType: Message.Type) -> AsyncStream<Message> {
-        AsyncStream(bufferingPolicy: .bufferingNewest(0)) { continuation in
+        AsyncStream { continuation in
             let observer = addObserver(forName: messageType.name, object: nil, queue: nil) { notification in
                 if let message = notification.userInfo?[messageType.name] as? Message {
                     continuation.yield(message)
