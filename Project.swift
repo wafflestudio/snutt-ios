@@ -216,10 +216,21 @@ let project = Project.app(
             category: .feature,
             dependencies: [
                 .target(name: "AnalyticsInterface"),
+                .target(name: "APIClientInterface"),
+                .target(name: "DependenciesUtility"),
                 .target(name: "SharedUIWebKit"),
+                .target(name: "SharedUIComponents"),
+                .target(name: "SwiftUIUtility"),
                 .target(name: "AuthInterface"),
                 .target(name: "EvaluationsInterface"),
                 .target(name: "SharedAppMetadata"),
+                .target(name: "SwiftUtility"),
+                .target(name: "TimetableInterface"),
+                .external(name: "Dependencies"),
+                .external(name: "Tagged"),
+            ],
+            testDependencies: [
+                .external(name: "ConcurrencyExtras"),
                 .external(name: "Dependencies"),
             ]
         ),
