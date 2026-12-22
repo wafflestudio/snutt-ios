@@ -164,6 +164,14 @@ extension AuthAPIRepository {
         _ = try await apiClient.sendVerificationEmail(body: .json(.init(email: email))).ok
     }
 
+    public func fetchIsEmailVerified() async throws -> Bool {
+        try await apiClient.getMe().ok.body.json.isEmailVerified
+    }
+
+    public func confirmEmailVerification(code: String) async throws {
+        _ = try await apiClient.confirmEmailVerification(body: .json(.init(code: code))).ok
+    }
+
     public func findLocalID(email: String) async throws {
         _ = try await apiClient.findId(body: .json(.init(email: email))).ok
     }

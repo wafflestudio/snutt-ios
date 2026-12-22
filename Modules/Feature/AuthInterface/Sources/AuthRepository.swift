@@ -39,6 +39,10 @@ public protocol AuthRepository: Sendable {
     func sendVerificationCode(email: String) async throws
     func findLocalID(email: String) async throws
 
+    // Email verification (the code is requested with `sendVerificationCode(email:)`)
+    func fetchIsEmailVerified() async throws -> Bool
+    func confirmEmailVerification(code: String) async throws
+
     // Feedback
     func sendFeedback(email: String?, message: String) async throws
 }
@@ -100,6 +104,7 @@ public enum AuthRepositoryKey: TestDependencyKey {
         )
         spy.requestPasswordResetLocalIDReturnValue = ""
         spy.verifyPasswordResetCodeLocalIDCodeReturnValue = ""
+        spy.fetchIsEmailVerifiedReturnValue = true
         return spy
     }()
 }
