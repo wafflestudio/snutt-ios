@@ -22,6 +22,10 @@ public struct ProblemType: RawRepresentable, Hashable, Decodable, Sendable {
 
 extension ProblemType {
     public static let lectureTimeOverlap = Self(._sol_problems_sol_lecture_hyphen_time_hyphen_overlap)
+    public static let duplicateEmail = Self(._sol_problems_sol_duplicate_hyphen_email)
+    public static let emailAlreadyVerified = Self(._sol_problems_sol_email_hyphen_already_hyphen_verified)
+    public static let duplicateEvaluationLike = Self(._sol_problems_sol_duplicate_hyphen_evaluation_hyphen_like)
+    public static let evaluationNotLiked = Self(._sol_problems_sol_evaluation_hyphen_not_hyphen_liked)
 
     public static let missingAccessToken = Self(._sol_problems_sol_missing_hyphen_access_hyphen_token)
     public static let invalidAccessToken = Self(._sol_problems_sol_invalid_hyphen_access_hyphen_token)
