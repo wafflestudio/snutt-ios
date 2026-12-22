@@ -6,10 +6,10 @@
 //
 
 import AnalyticsInterface
+import Evaluations
 import Friends
 import Notifications
 import NotificationsInterface
-import Reviews
 import Settings
 import SharedUIComponents
 import SwiftUI
@@ -51,8 +51,8 @@ struct MainContentView: View {
                 )
                 TabScene(
                     tabItem: TabItem.review,
-                    rootView: ReviewsWebScene()
-                        .modifier(AnalyticsScreenModifier(screen: Reviews.AnalyticsScreen.reviewHome))
+                    rootView: EvaluationsWebScene()
+                        .modifier(AnalyticsScreenModifier(screen: Evaluations.AnalyticsScreen.reviewHome))
                 )
                 TabScene(
                     tabItem: TabItem.friends,

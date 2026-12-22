@@ -2,8 +2,8 @@ import Foundation
 import Testing
 
 @Suite
-struct ReviewsTests {
+struct EvaluationsTests {
     @Test func example() {
-        #expect("Reviews" == "Reviews")
+        #expect("Evaluations" == "Evaluations")
     }
 }
